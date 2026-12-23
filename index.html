@@ -26,6 +26,7 @@
       --success: #10b981; --warning: #f59e0b; --error: #ef4444; --code: #7dd3fc;
       --chart-1: #0ea5e9; --chart-2: #14b8a6; --chart-3: #a855f7;
       --chart-4: #3b82f6; --chart-5: #ec4899; --chart-6: #22c55e;
+      --lobe-conc: #da9de7; --lobe-stor: #e0cfa9; --lobe-dg: #a5b4fc; --lobe-exa: #cbd5e1; --lobe-rec: #dbe64c;
     }
     body.light {
       --bg: #f8fafc; --card: #ffffff; --border: #cbd5e1; --fg: #0f172a;
@@ -33,6 +34,7 @@
       --success: #059669; --warning: #d97706; --error: #dc2626; --code: #0369a1;
       --chart-1: #0284c7; --chart-2: #0d9488; --chart-3: #9333ea;
       --chart-4: #2563eb; --chart-5: #db2777; --chart-6: #16a34a;
+      --lobe-conc: #701a75; --lobe-stor: #6f4e37; --lobe-dg: #1e1b6b; --lobe-exa: #6b7280; --lobe-rec: #6b6b06;
     }
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; }
@@ -50,10 +52,20 @@
     .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); flex-shrink: 0; }
     .brand h1 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
     .sub-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
-    .scroll-strip { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; font-size: 12px; white-space: nowrap; }
+    .scroll-strip { display: flex; align-items: flex-start; gap: 6px; padding-bottom: 2px; font-size: 12px; }
+    .scroll-strip > span { flex: none; padding-top: 5px; }
+    .strip-items { display: flex; flex: 1; flex-wrap: wrap; gap: 6px; min-width: 0; }
+    .preset-strip { display: contents; }
 
     .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
-    button, select, input[type="text"] { font: inherit; font-size: 12px; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; outline: none; }
+    button, select, input[type="text"] { font: inherit; font-size: 12px; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    canvas:focus { outline: none; }
+    canvas:focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; }
+    input.miss { border-color: var(--error); }
+    .search-box { width: 200px; }
+    .stacked .hint-wide { display: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     button { cursor: pointer; transition: border-color .15s, background-color .15s; }
     button:hover { border-color: var(--primary); }
     .seg button { border: none; background: transparent; color: var(--muted); padding: 5px 10px; border-radius: 6px; }
@@ -65,12 +77,10 @@
 
     .workspace { flex: 1; display: flex; min-height: 0; overflow: hidden; }
     main { flex: 1; position: relative; min-height: 360px; overflow: hidden; background: var(--bg); }
+    .stage { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; }
+    .stage.scrolly { overflow-y: auto; }
     canvas { width: 100%; height: 100%; display: block; touch-action: none; }
     aside { width: 430px; flex-shrink: 0; background: var(--card); border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
-    @media (max-width: 980px) {
-      .workspace { flex-direction: column; }
-      aside { width: 100%; max-height: 46vh; border-left: none; border-top: 1px solid var(--border); }
-    }
 
     .side-head { flex-shrink: 0; padding: 8px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
     .side-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; font-size: 12px; line-height: 1.5; }
@@ -99,7 +109,38 @@
     .hex-cell { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
     .hex-changed { border-color: var(--warning); background: rgba(245,158,11,.15); font-weight: 600; }
     .badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); font-size: 12px; font-weight: 600; }
+    .hex-stage.active { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--primary); }
     input[type="range"] { width: 100%; accent-color: var(--primary); }
+    .legend { transition: opacity .15s; }
+    .legend.away { opacity: 0; pointer-events: none; }
+
+    /* Phones and narrow windows: the page itself scrolls, so the canvas, the side panel and the footer are all reachable. */
+    @media (max-width: 980px) {
+      html, body { height: auto; min-height: 100%; }
+      body { display: block; overflow: visible; }
+      header { padding: 8px 10px; }
+      .brand-sub, .hint-wide { display: none; }
+      .top-controls { width: 100%; min-width: 0; }
+      .seg { flex: 1 1 100%; min-width: 0; }
+      .search-box { flex: 1; min-width: 90px; width: auto; }
+      #barCircuit select { flex: 1; min-width: 0; }
+      #barTrace { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 8px; align-items: center; }
+      #barTrace select { width: 100%; min-width: 0; }
+      .preset-strip { display: flex; gap: 6px; grid-column: 2 / 4; overflow-x: auto; white-space: nowrap; padding-bottom: 2px; }
+      .preset-strip button { flex: none; }
+      .scroll-strip { align-items: center; overflow-x: auto; white-space: nowrap; }
+      .scroll-strip > span { padding-top: 0; }
+      .strip-items { flex: none; flex-wrap: nowrap; }
+      .workspace { display: block; overflow: visible; }
+      main { display: flex; flex-direction: column; min-height: 0; overflow: visible; }
+      .stage { position: relative; flex: none; height: clamp(340px, 62vh, 640px); }
+      .legend { top: 8px; left: 8px; gap: 9px; padding: 5px 8px; }
+      .hud-bottom { position: static; margin: 8px 10px; opacity: 1; }
+      .chaos-hud { position: static; width: auto; margin: 8px 10px 0; box-shadow: none; }
+      aside { width: 100%; max-height: none; border-left: none; border-top: 1px solid var(--border); }
+      .side-body { overflow: visible; }
+      .hex-wrap { overflow: visible; padding: 12px 10px; }
+    }
   </style>
 </head>
 <body>
@@ -109,10 +150,10 @@
     <div class="top-row">
       <div class="brand">
         <span class="brand-dot"></span>
-        <h1>Oracle Kernel Neural Brain <span class="muted" style="font-weight:400">· 64 Neurons · 11 Lobes · 125 Synapses · 19c / 26ai</span></h1>
+        <h1>Oracle Kernel Neural Brain <span class="muted brand-sub" style="font-weight:400">· 64 Neurons · 11 Lobes · 125 Synapses · 19c / 26ai</span></h1>
       </div>
 
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">
+      <div class="top-controls" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">
         <div class="seg">
           <button id="mCircuit" class="active">Focus Circuit</button>
           <button id="mTrace">A → B Path</button>
@@ -122,7 +163,8 @@
           <button id="mHex">8KB Hex X-Ray</button>
         </div>
         <button id="verToggle" class="btn-soft">Engine: 26ai</button>
-        <input id="searchBox" type="text" placeholder="Jump: LGWR, X$BH, CSSD, MRP0..." style="width:200px" />
+        <input id="searchBox" class="search-box" type="text" placeholder="Jump: LGWR, X$BH, CSSD, MRP0..." aria-label="Jump to a neuron" />
+        <span id="searchInfo" class="muted" role="status"></span>
         <button id="themeBtn">Light / Dark</button>
       </div>
     </div>
@@ -130,7 +172,7 @@
     <div id="barCircuit" class="sub-row">
       <span class="muted">Inspect Neuron:</span>
       <select id="circuitPicker" style="max-width:290px"></select>
-      <span class="muted">Click any <strong>Left (Input)</strong> or <strong>Right (Output)</strong> card to step wire-by-wire with zero clutter.</span>
+      <span class="muted hint-wide">Click any <strong>Left (Input)</strong> or <strong>Right (Output)</strong> card to step wire-by-wire with zero clutter.</span>
     </div>
 
     <div id="barTrace" class="sub-row hidden">
@@ -139,21 +181,21 @@
       <span class="muted">To:</span><select id="traceTo"></select>
       <button id="traceSwap">Swap</button>
       <span class="muted">Presets:</span>
-      <button data-preset="N_HP,N_SMON">HugePages → SMON</button>
+      <div class="preset-strip"><button data-preset="N_HP,N_SMON">HugePages → SMON</button>
       <button data-preset="N_SAN,N_LMS">SAN LUN → RAC LMSn</button>
       <button data-preset="N_TCP,N_SAN">Client TCP → SAN Disk</button>
       <button data-preset="N_TT,N_ENQ">DG SYNC → TX Locks</button>
-      <button data-preset="N_CBO,N_WAIT">Literal SQL → Mutex</button>
+      <button data-preset="N_CBO,N_WAIT">Literal SQL → Mutex</button></div>
     </div>
 
     <div id="barGraph" class="hidden" style="display:flex;flex-direction:column;gap:6px">
       <div class="scroll-strip thin-scroll">
         <span class="muted" style="font-weight:600">Animate Pathway:</span>
-        <div id="pathwayStrip" style="display:inline-flex;gap:6px"></div>
+        <div id="pathwayStrip" class="strip-items"></div>
       </div>
       <div class="scroll-strip thin-scroll">
         <span class="muted" style="font-weight:600">Filter Lobe:</span>
-        <div id="lobeStrip" style="display:inline-flex;gap:6px"></div>
+        <div id="lobeStrip" class="strip-items"></div>
       </div>
     </div>
   </header>
@@ -161,7 +203,7 @@
   <!-- MAIN BRAIN / CIRCUIT / CHAOS WORKSPACE -->
   <div id="brainWorkspace" class="workspace">
     <main>
-      <canvas id="brainCanvas"></canvas>
+      <div id="stage" class="stage thin-scroll"><canvas id="brainCanvas" tabindex="0" role="application" aria-label="Oracle kernel map"></canvas></div>
 
       <div class="legend">
         <span><span class="legend-line" id="legData"></span>Data/Ptr</span>
@@ -186,9 +228,9 @@
 
       <div class="hud-bottom">
         <div id="graphControls" class="hidden" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <button id="zoomOutBtn">−</button>
+          <button id="zoomOutBtn" aria-label="Zoom out">−</button>
           <span id="zoomLabel" class="mono" style="width:42px;text-align:center">100%</span>
-          <button id="zoomInBtn">+</button>
+          <button id="zoomInBtn" aria-label="Zoom in">+</button>
           <button id="edgeClarityBtn" class="btn-soft">Wires: Connected + Spotlight</button>
           <button id="autoSpinBtn" class="btn-soft">3D Orbit: On</button>
           <button id="resetCamBtn">Reset</button>
@@ -228,11 +270,11 @@
             <div class="muted" style="margin-top:3px">Execute real SQL lifecycle operations and watch exact offsets (<span class="mono">kcbh</span>, <span class="mono">ktbbh</span> ITL, Row Lock Byte, XOR Checksum, and <span class="mono">0x1FFC</span> Tail Check) mutate live.</div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
-            <button id="hexBtnReset">0. Clean Block</button>
-            <button id="hexBtnUpdate" class="active">1. UPDATE (Lock ITL #1)</button>
-            <button id="hexBtnCommit" style="border-color:var(--success)">2. Fast COMMIT</button>
-            <button id="hexBtnSelect" style="border-color:var(--warning)">3. SELECT (Delayed Cleanout)</button>
-            <button id="hexBtnCorrupt" class="btn-err">4. Torn Write (ORA-01578)</button>
+            <button id="hexBtnReset" class="hex-stage">0. Clean Block</button>
+            <button id="hexBtnUpdate" class="hex-stage">1. UPDATE (Lock ITL #1)</button>
+            <button id="hexBtnCommit" class="hex-stage" style="border-color:var(--success)">2. Fast COMMIT</button>
+            <button id="hexBtnSelect" class="hex-stage" style="border-color:var(--warning)">3. SELECT (Delayed Cleanout)</button>
+            <button id="hexBtnCorrupt" class="btn-err hex-stage">4. Torn Write (ORA-01578)</button>
           </div>
         </div>
         <div id="hexBanner" class="card"></div>
@@ -259,6 +301,8 @@
     <span>Not affiliated with or endorsed by Oracle Corporation · Oracle®, Exadata, and Data Guard are registered trademarks of Oracle Corporation</span>
   </footer>
 
+<div id="srStatus" class="sr-only" aria-live="polite"></div>
+
 <script>
 (() => {
   const LOBES = [
@@ -266,13 +310,13 @@
     { id:'gi',    name:'2. Cerebellum (GI / Cluster / ASM)',  short:'2. GI / ASM',       token:'--chart-2', p3:[-0.85,-0.45, 0.30], grid:[0, 1] },
     { id:'rac',   name:'3. Corpus Callosum (RAC / Fusion)',   short:'3. RAC / Fusion',   token:'--chart-3', p3:[-0.25,-0.78, 0.35], grid:[1, 0] },
     { id:'mem',   name:'4. Hippocampus (SGA / Buffer / PGA)', short:'4. SGA / Memory',   token:'--chart-4', p3:[ 0.00, 0.00, 0.00], grid:[1, 1] },
-    { id:'conc',  name:'5. Thalamus (Locks / Waits / ASH)',   short:'5. Concurrency',    token:'--warning', p3:[-0.25, 0.65,-0.25], grid:[1, 2] },
-    { id:'stor',  name:'6. Persistence (Blocks / Redo/Undo)', short:'6. Storage / Redo', token:'--error',   p3:[ 0.30, 0.72, 0.25], grid:[2, 2] },
+    { id:'conc',  name:'5. Thalamus (Locks / Waits / ASH)',   short:'5. Concurrency',    token:'--lobe-conc', p3:[-0.25, 0.65,-0.25], grid:[1, 2] },
+    { id:'stor',  name:'6. Persistence (Blocks / Redo/Undo)', short:'6. Storage / Redo', token:'--lobe-stor', p3:[ 0.30, 0.72, 0.25], grid:[2, 2] },
     { id:'multi', name:'7. Prefrontal (CDB / PDB / 26ai AI)', short:'7. CDB / 26ai',     token:'--chart-5', p3:[ 0.85, 0.22, 0.35], grid:[2, 1] },
     { id:'sql',   name:'8. Motor Cortex (SQL / CBO / VM)',    short:'8. SQL / CBO',      token:'--chart-6', p3:[ 0.65,-0.60, 0.25], grid:[2, 0] },
-    { id:'dg',    name:'9. Mirror Hemisphere (Data Guard)',   short:'9. Data Guard',     token:'--success', p3:[ 0.35, 0.48,-0.82], grid:[3, 2] },
-    { id:'exa',   name:'10. Exadata RDMA Storage Cells',      short:'10. Exadata RDMA',  token:'--chart-1', p3:[-0.45, 0.40, 0.85], grid:[0, 0] },
-    { id:'rec',   name:'11. Backup / Flashback / GoldenGate', short:'11. RMAN / GG',     token:'--chart-2', p3:[ 0.80,-0.25,-0.70], grid:[3, 1] },
+    { id:'dg',    name:'9. Mirror Hemisphere (Data Guard)',   short:'9. Data Guard',     token:'--lobe-dg', p3:[ 0.35, 0.48,-0.82], grid:[3, 2] },
+    { id:'exa',   name:'10. Exadata RDMA Storage Cells',      short:'10. Exadata RDMA',  token:'--lobe-exa', p3:[-0.45, 0.40, 0.85], grid:[0, 0] },
+    { id:'rec',   name:'11. Backup / Flashback / GoldenGate', short:'11. RMAN / GG',     token:'--lobe-rec', p3:[ 0.80,-0.25,-0.70], grid:[3, 1] },
   ];
   const LOBE_MAP = Object.fromEntries(LOBES.map(l => [l.id, l]));
 
@@ -618,7 +662,7 @@
     sideTab: 'neuron', simStep: 0, simPlaying: true, simProgress: 0,
     rotY: -0.35, rotX: 0.22, autoSpin: true, zoom3D: 1.0,
     camX: 0, camY: 0, zoom2D: 0.65,
-    dragging: false, lastX: 0, lastY: 0, moved: false, circuitBoxes: [],
+    dragging: false, lastX: 0, lastY: 0, moved: false, circuitBoxes: [], contentH: 0,
     chaos: { sgaGb: 128, sessions: 400, hugePages: true, redoAwaitMs: 0.6, literalPct: 5, icLossPct: 0, dgSyncMs: 0.5, hotRowContention: 15 },
   };
   state.traceResult = findShortestPath(state.traceFrom, state.traceTo);
@@ -684,16 +728,41 @@
 
   const canvas = document.getElementById('brainCanvas'), ctx = canvas.getContext('2d');
   let cw = 800, ch = 600, dpr = 1;
-  function resizeCanvas() {
-    const r = canvas.parentElement.getBoundingClientRect();
-    cw = Math.max(320, r.width); ch = Math.max(320, r.height);
+  const stage = document.getElementById('stage');
+  const narrowMQ = window.matchMedia('(max-width: 980px)');
+  const motionMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const STACK_W = 840;                 // below this canvas width the Focus Circuit stacks vertically
+  let viewH = 600, reduceMotion = motionMQ.matches;
+  const isScrollView = () => state.viewMode === 'circuit' || state.viewMode === 'trace';
+  // The card views (Focus Circuit, A -> B Path) report how tall their content is, so nothing is ever cut off:
+  // on a wide screen the stage scrolls inside the workspace, on a phone the stage grows and the page scrolls.
+  function setContentHeight(h) {
+    h = Math.ceil(h || 0);
+    if (h === state.contentH) return;
+    state.contentH = h; layoutStage(); updateHint();
+  }
+  function layoutStage() {
+    const need = isScrollView() ? state.contentH : 0, narrow = narrowMQ.matches;
+    stage.style.height = (narrow && need) ? Math.max(320, need) + 'px' : '';
+    stage.classList.toggle('scrolly', !narrow && isScrollView());
+    const r = stage.getBoundingClientRect();
+    viewH = Math.max(320, r.height);
+    ch = Math.max(viewH, need);
+    canvas.style.height = ch + 'px';
+    cw = Math.max(320, canvas.clientWidth || r.width);
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
-    fit2D();
+    const pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+  }
+  function resizeCanvas() {
+    const w0 = cw, h0 = viewH;
+    layoutStage();
+    if (Math.abs(cw - w0) > 0.5 || Math.abs(viewH - h0) > 0.5) fit2D();
+    updateHint();
   }
   function fit2D() {
-    state.zoom2D = Math.max(0.32, Math.min(1.0, Math.min((cw - 32)/WORLD_W, (ch - 32)/WORLD_H)));
-    state.camX = (cw - WORLD_W * state.zoom2D) / 2; state.camY = (ch - WORLD_H * state.zoom2D) / 2;
+    state.zoom2D = Math.max(narrowMQ.matches ? 0.2 : 0.32, Math.min(1.0, Math.min((cw - 32)/WORLD_W, (viewH - 32)/WORLD_H)));
+    state.camX = (cw - WORLD_W * state.zoom2D) / 2; state.camY = (viewH - WORLD_H * state.zoom2D) / 2;
     updZoom();
   }
   function updZoom() { document.getElementById('zoomLabel').textContent = Math.round((state.viewMode==='2d'?state.zoom2D:state.zoom3D)*100) + '%'; }
@@ -707,6 +776,7 @@
     ctx.save(); ctx.font = '600 12px system-ui, sans-serif';
     const t = text.length > 34 ? text.slice(0, 33) + '…' : text;
     const pw = ctx.measureText(t).width + 12, ph = 20;
+    x = Math.max(pw/2 + 4, Math.min(cw - pw/2 - 4, x));   // keep the label inside the canvas
     ctx.globalAlpha = 0.94; ctx.fillStyle = palette.card; ctx.strokeStyle = bCol; ctx.lineWidth = 1.2;
     rrect(x - pw/2, y - ph/2, pw, ph, 6); ctx.fill(); ctx.stroke();
     ctx.globalAlpha = 1; ctx.fillStyle = palette.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -719,14 +789,57 @@
     ctx.closePath(); ctx.fill(); ctx.restore();
   }
 
+  // Wire labels: wrapped to the space that is really there and drawn after the cards, so none is cut or covered.
+  const PILL_FONT = '600 12px system-ui, sans-serif';
+  const labelCache = new Map();
+  function labelBlock(text, maxW, maxLines = 4) {
+    const key = Math.round(maxW) + '|' + maxLines + '|' + text;
+    let b = labelCache.get(key);
+    if (b) return b;
+    ctx.save(); ctx.font = PILL_FONT;
+    const lines = []; let cur = '';
+    for (const w of String(text).split(/\s+/)) {
+      const t = cur ? cur + ' ' + w : w;
+      if (!cur || ctx.measureText(t).width <= maxW) cur = t; else { lines.push(cur); cur = w; }
+    }
+    if (cur) lines.push(cur);
+    if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] += '…'; }
+    let tw = 0; for (const l of lines) tw = Math.max(tw, ctx.measureText(l).width);
+    ctx.restore();
+    b = { lines, w: Math.min(tw, maxW) + 14, h: lines.length * 15 + 7 };
+    if (labelCache.size > 4000) labelCache.clear();
+    labelCache.set(key, b); return b;
+  }
+  function drawLabelPill(b, cx, cy, bCol) {
+    cx = Math.max(b.w/2 + 4, Math.min(cw - b.w/2 - 4, cx));   // keep the label inside the canvas
+    ctx.save(); ctx.font = PILL_FONT;
+    ctx.globalAlpha = 0.97; ctx.fillStyle = palette.card; ctx.strokeStyle = bCol; ctx.lineWidth = 1.2;
+    rrect(cx - b.w/2, cy - b.h/2, b.w, b.h, 6); ctx.fill(); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.fillStyle = palette.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    b.lines.forEach((l, i) => ctx.fillText(l, cx, cy + (i - (b.lines.length - 1)/2) * 15 + 0.5, b.w - 10));
+    ctx.restore();
+  }
+
   function drawFocusCircuit(now) {
     const center = NEURON_MAP[state.selectedId] || NEURONS[0];
     const inc = incomingMap[center.id], out = outgoingMap[center.id];
     state.circuitBoxes = [];
-    const padX = Math.max(18, cw * 0.03), topY = 58, botY = ch - 56, availH = Math.max(220, botY - topY);
-    const sideW = Math.min(220, Math.max(150, cw * 0.21)), ctrW = Math.min(250, Math.max(175, cw * 0.23));
-    const leftX = padX, rightX = cw - padX - sideW, ctrX = (cw - ctrW)/2, ctrH = 112, ctrY = topY + (availH - ctrH)/2;
+    if (cw < STACK_W) { drawFocusCircuitStacked(now, center, inc, out); return; }
+    const padX = Math.max(18, cw * 0.03), topY = 74, botPad = 58;
+    const sideW = Math.min(190, Math.max(150, cw * 0.16)), ctrW = Math.min(210, Math.max(165, cw * 0.18));
+    const leftX = padX, rightX = cw - padX - sideW, ctrX = (cw - ctrW)/2, ctrH = 112;
+    const gapW = ctrX - (leftX + sideW), labelW = Math.max(90, Math.min(300, gapW - 64));
+    const ins = inc.map(e => ({ e, n: NEURON_MAP[e.s], lb: labelBlock(e.label, labelW) }));
+    const outs = out.map(e => ({ e, n: NEURON_MAP[e.t], lb: labelBlock(e.label, labelW) }));
+    const minSlot = items => items.reduce((m, it) => Math.max(m, it.lb.h + 6), 46);   // a slot holds its card and its label
+    const colH = (items, slot) => items.length ? items.length * slot + (items.length - 1) * 10 : 0;
+    setContentHeight(topY + Math.max(ctrH, colH(ins, minSlot(ins)), colH(outs, minSlot(outs))) + botPad);
+    const availH = Math.max(ctrH, ch - topY - botPad), ctrY = topY + (availH - ctrH)/2;
+    const slotOf = items => items.length ? Math.max(minSlot(items), Math.min(68, (availH - (items.length - 1) * 10) / items.length)) : 64;
+    const inSlotH = slotOf(ins), outSlotH = slotOf(outs);
+    const inStartY = topY + Math.max(0, (availH - colH(ins, inSlotH))/2), outStartY = topY + Math.max(0, (availH - colH(outs, outSlotH))/2);
     const pulseT = (now * 0.00055) % 1;
+    const bez = (t, x0, y0, x1, y1) => { const u = 1 - t, mx = (x0 + x1)/2; return [u*u*u*x0 + 3*u*u*t*mx + 3*u*t*t*mx + t*t*t*x1, u*u*u*y0 + 3*u*u*t*y0 + 3*u*t*t*y1 + t*t*t*y1]; };
 
     ctx.save(); ctx.font = '700 12px system-ui, sans-serif'; ctx.fillStyle = palette.muted;
     ctx.textAlign = 'left'; ctx.fillText(`TRIGGERED BY (${inc.length} INCOMING)`, leftX, topY - 12);
@@ -742,80 +855,141 @@
       ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = palette.fg;
       ctx.font = `${isCtr?'700 14px':'700 12px'} system-ui, sans-serif`; ctx.fillText(n.label, x+13, y+(isCtr?14:9), w-22);
       ctx.fillStyle = palette.muted; ctx.font = '500 12px ui-monospace, monospace'; ctx.fillText(n.sub, x+13, y+(isCtr?36:27), w-22);
-      ctx.fillStyle = col; ctx.font = '600 12px system-ui, sans-serif'; ctx.fillText(LOBE_MAP[n.lobe].short, x+13, y+(isCtr?58:45), w-22);
+      if (isCtr || h >= 60) { ctx.fillStyle = col; ctx.font = '600 12px system-ui, sans-serif'; ctx.fillText(LOBE_MAP[n.lobe].short, x+13, y+(isCtr?58:45), w-22); }
       if (isCtr) { ctx.fillStyle = palette.muted; ctx.font = '500 12px system-ui, sans-serif'; ctx.fillText(`${inc.length} inputs · ${out.length} outputs`, x+13, y+80, w-22); }
       ctx.restore();
       state.circuitBoxes.push({ id: n.id, x, y, w, h });
     }
 
-    const inSlotH = inc.length ? Math.min(68, (availH - (inc.length-1)*10)/inc.length) : 64;
-    const inStartY = topY + (availH - (inc.length*inSlotH + Math.max(0, inc.length-1)*10))/2;
-    inc.forEach((e, i) => {
-      const src = NEURON_MAP[e.s], y = inStartY + i*(inSlotH+10);
-      const sx = leftX + sideW, sy = y + inSlotH/2, tx = ctrX, ty = ctrY + ((i+0.5)/Math.max(1,inc.length))*ctrH;
-      const col = palette.edge[e.type], mx = (sx+tx)/2;
-      ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = state.hoveredId===src.id ? 3.2 : 2.1;
-      ctx.beginPath(); ctx.moveTo(sx,sy); ctx.bezierCurveTo(mx,sy,mx,ty,tx-6,ty); ctx.stroke();
-      drawArrow(tx-2, ty, 0, col, 8);
-      const t = (pulseT+i*0.19)%1, u = 1-t;
-      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(u*u*u*sx+3*u*u*t*mx+3*u*t*t*mx+t*t*t*tx, u*u*u*sy+3*u*u*t*sy+3*u*t*t*ty+t*t*t*ty, 4.5, 0, Math.PI*2); ctx.fill();
+    // Each wire runs straight under its label beside the neighbour card, then bends in the strip next to the centre card.
+    const inBend = ins.reduce((m, it) => Math.max(m, leftX + sideW + 8 + it.lb.w + 4), 0);
+    ins.forEach((it, i) => {
+      it.y = inStartY + i * (inSlotH + 10);
+      const sx = leftX + sideW, sy = it.y + inSlotH/2, tx = ctrX, ty = ctrY + ((i + 0.5)/ins.length) * ctrH, col = palette.edge[it.e.type], mx = (inBend + tx)/2;
+      ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = state.hoveredId === it.n.id ? 3.2 : 2.1;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(inBend, sy); ctx.bezierCurveTo(mx, sy, mx, ty, tx - 6, ty); ctx.stroke();
+      drawArrow(tx - 2, ty, 0, col, 8);
+      if (!reduceMotion) { const p = bez((pulseT + i * 0.19) % 1, inBend, sy, tx - 6, ty); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], 4.5, 0, Math.PI*2); ctx.fill(); }
       ctx.restore();
-      drawPill(e.label, sx+(tx-sx)*0.48, sy+(ty-sy)*0.48, col);
-      drawCard(src, leftX, y, sideW, Math.max(46, inSlotH), false);
+      it.px = sx + 8 + it.lb.w/2; it.py = sy;
     });
-
-    const outSlotH = out.length ? Math.min(68, (availH - (out.length-1)*10)/out.length) : 64;
-    const outStartY = topY + (availH - (out.length*outSlotH + Math.max(0, out.length-1)*10))/2;
-    out.forEach((e, i) => {
-      const dst = NEURON_MAP[e.t], y = outStartY + i*(outSlotH+10);
-      const sx = ctrX + ctrW, sy = ctrY + ((i+0.5)/Math.max(1,out.length))*ctrH, tx = rightX, ty = y + outSlotH/2;
-      const col = palette.edge[e.type], mx = (sx+tx)/2;
-      ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = state.hoveredId===dst.id ? 3.2 : 2.1;
-      ctx.beginPath(); ctx.moveTo(sx,sy); ctx.bezierCurveTo(mx,sy,mx,ty,tx-6,ty); ctx.stroke();
-      drawArrow(tx-2, ty, 0, col, 8);
-      const t = (pulseT+i*0.21)%1, u = 1-t;
-      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(u*u*u*sx+3*u*u*t*mx+3*u*t*t*mx+t*t*t*tx, u*u*u*sy+3*u*u*t*sy+3*u*t*t*ty+t*t*t*ty, 4.5, 0, Math.PI*2); ctx.fill();
+    const outBend = outs.reduce((m, it) => Math.min(m, rightX - 14 - it.lb.w - 4), rightX);
+    outs.forEach((it, i) => {
+      it.y = outStartY + i * (outSlotH + 10);
+      const sx = ctrX + ctrW, sy = ctrY + ((i + 0.5)/outs.length) * ctrH, tx = rightX, ty = it.y + outSlotH/2, col = palette.edge[it.e.type], mx = (sx + outBend)/2;
+      ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = state.hoveredId === it.n.id ? 3.2 : 2.1;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.bezierCurveTo(mx, sy, mx, ty, outBend, ty); ctx.lineTo(tx - 6, ty); ctx.stroke();
+      drawArrow(tx - 2, ty, 0, col, 8);
+      if (!reduceMotion) { const p = bez((pulseT + i * 0.21) % 1, sx, sy, outBend, ty); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], 4.5, 0, Math.PI*2); ctx.fill(); }
       ctx.restore();
-      drawPill(e.label, sx+(tx-sx)*0.52, sy+(ty-sy)*0.52, col);
-      drawCard(dst, rightX, y, sideW, Math.max(46, outSlotH), false);
+      it.px = tx - 14 - it.lb.w/2; it.py = ty;
     });
+    ins.forEach(it => drawCard(it.n, leftX, it.y, sideW, inSlotH, false));
+    outs.forEach(it => drawCard(it.n, rightX, it.y, sideW, outSlotH, false));
     drawCard(center, ctrX, ctrY, ctrW, ctrH, true);
+    ins.concat(outs).forEach(it => drawLabelPill(it.lb, it.px, it.py, palette.edge[it.e.type]));
+
+    ctx.save(); ctx.font = '500 12px system-ui, sans-serif'; ctx.fillStyle = palette.muted; ctx.textBaseline = 'middle';
+    if (!ins.length) { ctx.textAlign = 'left'; ctx.fillText('Root entry neuron: nothing here triggers it.', leftX, ctrY + ctrH/2, gapW + sideW - 16); }
+    if (!outs.length) { ctx.textAlign = 'right'; ctx.fillText('Terminal effector: it fires nothing further.', rightX + sideW, ctrY + ctrH/2, gapW + sideW - 16); }
+    ctx.restore();
+  }
+
+  // Narrow canvases (phones, small panes): inputs, the selected neuron and outputs stack in one column.
+  function drawFocusCircuitStacked(now, center, inc, out) {
+    const pad = 12, x = pad, w = cw - pad * 2, labelW = w - 46;
+    let y = 64;
+    const text = (t, font, dy) => { ctx.save(); ctx.font = font; ctx.fillStyle = palette.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(t, x + 1, y, w - 2); ctx.restore(); y += dy; };
+    const head = t => text(t, '700 12px system-ui, sans-serif', 22);
+    const note = t => text(t, '500 12px system-ui, sans-serif', 24);
+    const link = () => {
+      const cx = cw/2, y1 = y + 2, y2 = y + 26;
+      ctx.save(); ctx.strokeStyle = palette.muted; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(cx, y1); ctx.lineTo(cx, y2 - 6); ctx.stroke();
+      drawArrow(cx, y2, Math.PI/2, palette.muted, 9);
+      if (!reduceMotion) { ctx.fillStyle = palette.primary; ctx.beginPath(); ctx.arc(cx, y1 + ((now * 0.0006) % 1) * (y2 - y1 - 8), 4, 0, Math.PI*2); ctx.fill(); }
+      ctx.restore(); y += 36;
+    };
+    const card = (n, e) => {
+      const col = palette.lobes[n.lobe], hov = state.hoveredId === n.id, lb = labelBlock(e.label, labelW, 3), h = 31 + lb.lines.length * 15 + 9;
+      ctx.save(); ctx.fillStyle = palette.card; ctx.strokeStyle = hov ? col : palette.border; ctx.lineWidth = hov ? 2.4 : 1.4;
+      rrect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col; rrect(x + 1, y + 1, 5, h - 2, 3); ctx.fill();
+      ctx.textBaseline = 'top'; ctx.textAlign = 'right'; ctx.font = '600 12px system-ui, sans-serif';
+      const tag = LOBE_MAP[n.lobe].short, tagW = Math.min(ctx.measureText(tag).width, w * 0.4);
+      ctx.fillText(tag, x + w - 12, y + 9, w * 0.4);
+      ctx.textAlign = 'left'; ctx.fillStyle = palette.fg; ctx.font = '700 13px system-ui, sans-serif'; ctx.fillText(n.label, x + 14, y + 8, w - 38 - tagW);
+      ctx.fillStyle = palette.edge[e.type]; ctx.beginPath(); ctx.arc(x + 19, y + 38, 4, 0, Math.PI*2); ctx.fill();   // dot = wire type, same colours as the legend
+      ctx.fillStyle = palette.muted; ctx.font = PILL_FONT; lb.lines.forEach((l, i) => ctx.fillText(l, x + 30, y + 31 + i * 15, labelW));
+      ctx.restore();
+      state.circuitBoxes.push({ id: n.id, x, y, w, h }); y += h + 8;
+    };
+    head(`TRIGGERED BY (${inc.length} INCOMING)`);
+    if (!inc.length) note('Root entry neuron: nothing here triggers it.');
+    inc.forEach(e => card(NEURON_MAP[e.s], e));
+    link();
+    const col = palette.lobes[center.lobe], h = 98;
+    ctx.save(); ctx.fillStyle = palette.card; ctx.strokeStyle = col; ctx.lineWidth = 3; rrect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = col; rrect(x + 1, y + 1, 6, h - 2, 3); ctx.fill();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = palette.fg; ctx.font = '700 15px system-ui, sans-serif'; ctx.fillText(center.label, x + 16, y + 12, w - 30);
+    ctx.fillStyle = palette.muted; ctx.font = '500 12px ui-monospace, monospace'; ctx.fillText(center.sub, x + 16, y + 36, w - 30);
+    ctx.fillStyle = col; ctx.font = '600 12px system-ui, sans-serif'; ctx.fillText(LOBE_MAP[center.lobe].short, x + 16, y + 56, w - 30);
+    ctx.fillStyle = palette.muted; ctx.font = '500 12px system-ui, sans-serif'; ctx.fillText(`${inc.length} inputs · ${out.length} outputs`, x + 16, y + 75, w - 30);
+    ctx.restore();
+    state.circuitBoxes.push({ id: center.id, x, y, w, h }); y += h;
+    link();
+    head(`FIRES / IMPACTS (${out.length} OUTGOING)`);
+    if (!out.length) note('Terminal effector: it fires nothing further.');
+    out.forEach(e => card(NEURON_MAP[e.t], e));
+    setContentHeight(y + (narrowMQ.matches ? 12 : 58));
   }
 
   function drawTracePath(now) {
     const tr = state.traceResult; state.circuitBoxes = [];
     if (!tr || !tr.nodes.length) return;
-    const nodes = tr.nodes.map(id => NEURON_MAP[id]), edges = tr.edges, nC = nodes.length;
-    const pulseT = (now * 0.0005) % 1;
-    ctx.save(); ctx.font = '700 13px system-ui, sans-serif'; ctx.fillStyle = palette.fg; ctx.textAlign = 'center';
-    ctx.fillText(edges.length===0 ? `Same Neuron (${nodes[0].label})` : `${tr.directed?'DIRECTED CAUSAL CHAIN':'BRIDGE PATH'}: ${nodes[0].label} → ${nodes[nC-1].label} (${edges.length} Hops)`, cw/2, 62);
+    const nodes = tr.nodes.map(id => NEURON_MAP[id]), edges = tr.edges, nC = nodes.length, cx = cw/2;
+    const cardW = Math.min(365, cw - 28), bridge = !tr.directed && edges.length > 0;
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.font = '700 13px system-ui, sans-serif'; ctx.fillStyle = palette.fg;
+    ctx.fillText(edges.length === 0 ? 'SAME NEURON' : `${tr.directed ? 'DIRECTED CAUSAL CHAIN' : 'BRIDGE PATH, NOT A CAUSAL CHAIN'} · ${edges.length} ${edges.length === 1 ? 'HOP' : 'HOPS'}`, cx, 66, cw - 24);
+    ctx.font = '600 12px system-ui, sans-serif'; ctx.fillStyle = palette.muted;
+    ctx.fillText(edges.length === 0 ? nodes[0].label : `${nodes[0].label} ${tr.directed ? '→' : '↔'} ${nodes[nC-1].label}`, cx, 84, cw - 24);
+    if (bridge) ctx.fillText('↑ marks a hop that runs against its arrow', cx, 101, cw - 24);
     ctx.restore();
 
-    const topY = 90, botY = ch - 58, availH = Math.max(250, botY - topY), cardW = Math.min(365, cw - 52);
-    const gapY = edges.length ? Math.min(54, Math.max(36, (availH - nC*56)/edges.length)) : 36;
-    const cardH = Math.min(62, Math.max(48, (availH - edges.length*gapY)/nC));
-    const startY = topY + Math.max(0, (availH - (nC*cardH + edges.length*gapY))/2), cx = cw/2;
+    const topY = bridge ? 114 : 98, botPad = narrowMQ.matches ? 16 : 58;
+    const hops = edges.map(h => labelBlock((h.reversed ? '↑ reverse: ' : '') + h.edge.label, cardW - 34, 3));
+    const gapOf = lb => lb.h + 24;                    // label plus room for the arrow above and below it
+    const gaps = hops.reduce((a, lb) => a + gapOf(lb), 0);
+    setContentHeight(topY + nC * 52 + gaps + botPad);
+    const cardH = Math.min(62, Math.max(52, (ch - topY - botPad - gaps) / nC));
+    let y = topY + Math.max(0, (ch - topY - botPad - (nC * cardH + gaps)) / 2);
+    const pulseT = (now * 0.0005) % 1, x = cx - cardW/2;
 
     nodes.forEach((n, i) => {
-      const y = startY + i*(cardH+gapY), x = cx - cardW/2, col = palette.lobes[n.lobe];
-      if (i < edges.length) {
-        const hop = edges[i], ec = palette.edge[hop.edge.type], y1 = y+cardH, y2 = y+cardH+gapY;
-        ctx.save(); ctx.strokeStyle = ec; ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.moveTo(cx, y1); ctx.lineTo(cx, y2-6); ctx.stroke();
-        drawArrow(cx, y2-1, Math.PI/2, ec, 9);
-        ctx.fillStyle = ec; ctx.beginPath(); ctx.arc(cx, y1 + ((pulseT+i*0.2)%1)*(y2-y1), 5, 0, Math.PI*2); ctx.fill();
-        ctx.restore();
-        drawPill(hop.edge.label + (hop.reversed?' (reverse)':''), cx, (y1+y2)/2, ec);
-      }
+      const col = palette.lobes[n.lobe];
       ctx.save(); ctx.fillStyle = palette.card; ctx.strokeStyle = state.selectedId===n.id ? palette.primary : col; ctx.lineWidth = 2.2;
       rrect(x, y, cardW, cardH, 10); ctx.fill(); ctx.stroke();
       ctx.fillStyle = col; rrect(x+1, y+1, 6, cardH-2, 3); ctx.fill();
-      ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = palette.fg; ctx.font = '700 13px system-ui, sans-serif';
-      ctx.fillText(`Step ${i+1}: ${n.label}`, x+15, y+8, cardW-110);
+      ctx.textBaseline = 'top'; ctx.textAlign = 'right'; ctx.fillStyle = col; ctx.font = '600 12px system-ui, sans-serif';
+      const tag = LOBE_MAP[n.lobe].short, tagW = ctx.measureText(tag).width; ctx.fillText(tag, x+cardW-12, y+9);
+      ctx.textAlign = 'left'; ctx.fillStyle = palette.fg; ctx.font = '700 13px system-ui, sans-serif';
+      ctx.fillText(`Step ${i+1}: ${n.label}`, x+15, y+8, cardW-40-tagW);
       ctx.fillStyle = palette.muted; ctx.font = '500 12px ui-monospace, monospace'; ctx.fillText(n.sub, x+15, y+28, cardW-30);
-      ctx.textAlign = 'right'; ctx.fillStyle = col; ctx.font = '600 12px system-ui, sans-serif'; ctx.fillText(LOBE_MAP[n.lobe].short, x+cardW-12, y+9);
       ctx.restore();
       state.circuitBoxes.push({ id: n.id, x, y, w: cardW, h: cardH });
+      y += cardH;
+      if (i < edges.length) {
+        // A reversed hop is drawn pointing up: the real edge runs from the lower card to the upper one.
+        const hop = edges[i], lb = hops[i], ec = palette.edge[hop.edge.type], y1 = y, y2 = y + gapOf(lb);
+        ctx.save(); ctx.strokeStyle = ec; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(cx, y1 + (hop.reversed ? 6 : 0)); ctx.lineTo(cx, y2 - (hop.reversed ? 0 : 6)); ctx.stroke();
+        if (hop.reversed) drawArrow(cx, y1 + 1, -Math.PI/2, ec, 9); else drawArrow(cx, y2 - 1, Math.PI/2, ec, 9);
+        if (!reduceMotion) { const t = (pulseT + i*0.2) % 1; ctx.fillStyle = ec; ctx.beginPath(); ctx.arc(cx, hop.reversed ? y2 - t*(y2 - y1) : y1 + t*(y2 - y1), 5, 0, Math.PI*2); ctx.fill(); }
+        ctx.restore();
+        drawLabelPill(lb, cx, (y1 + y2)/2, ec);
+        y = y2;
+      }
     });
   }
 
@@ -886,20 +1060,20 @@
         const tip = qpt(0.82), pre = qpt(0.75);
         drawArrow(tip.x, tip.y, Math.atan2(tip.y-pre.y, tip.x-pre.x), col, isCur ? 10 : 7.5);
         const mid = qpt(0.5);
-        if (isCur || (isDir && directEdges.size <= 12)) activeLabels.push({ text: e.label, x: mid.x, y: mid.y, col });
+        if (isCur || (isDir && directEdges.size <= 12)) activeLabels.push({ text: e.label, x: mid.x, y: mid.y, col, full: isCur });
       }
       if (isCur) {
         const p = qpt(state.simProgress); ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI*2); ctx.fill();
-      } else if (isDir || (isChaos && eStress > 0.5)) {
+      } else if (!reduceMotion && (isDir || (isChaos && eStress > 0.5))) {
         const p = qpt((chaosPulse + e.idx*0.17)%1); ctx.globalAlpha = 0.95; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, 4.2, 0, Math.PI*2); ctx.fill();
-      } else if (is3D && e.idx % 3 === 0) {
+      } else if (!reduceMotion && is3D && e.idx % 3 === 0) {
         const p = qpt((chaosPulse*0.65 + e.idx*0.23)%1); ctx.globalAlpha = 0.48 * dFade; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, 2.3, 0, Math.PI*2); ctx.fill();
       }
       ctx.restore();
     });
 
-    const pulse = 0.5 + 0.5 * Math.sin(now / 240);
+    const pulse = reduceMotion ? 0.6 : 0.5 + 0.5 * Math.sin(now / 240);
     [...NEURONS].sort((a, b) => projected[b.id].z - projected[a.id].z).forEach(n => {
       const p = projected[n.id], lCol = palette.lobes[n.lobe];
       const isSel = n.id === state.selectedId, isHov = n.id === state.hoveredId;
@@ -912,7 +1086,7 @@
       else if (!isChaos && !state.showAllWires) dimmed = !directNodes.has(n.id);
 
       const nAlpha = is3D ? (dimmed ? 0.55 : 1) : (dimmed ? 0.16 : 1);
-      const r = state.viewMode === '2d' ? 12 : Math.min(18, 12 * p.scale);
+      const r = state.viewMode === '2d' ? Math.max(5, Math.min(12, 26 * state.zoom2D)) : Math.min(18, 12 * p.scale);
       ctx.save(); ctx.globalAlpha = nAlpha;
       if (isSel || isHov || isCurEnd || stressed) {
         ctx.strokeStyle = isCurEnd ? (pw.kind==='failure'?palette.error:palette.primary) : col;
@@ -922,8 +1096,8 @@
       }
       ctx.fillStyle = palette.card; ctx.strokeStyle = col; ctx.lineWidth = (isSel || isCurEnd || stressed) ? 3 : 2;
       ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.sx, p.sy, 4.5, 0, Math.PI*2); ctx.fill();
-      if (!dimmed || state.viewMode === '2d' || (is3D && p.z < 0.15)) {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.sx, p.sy, Math.min(4.5, r * 0.4), 0, Math.PI*2); ctx.fill();
+      if (!dimmed || (state.viewMode === '2d' && (cw >= 640 || state.zoom2D >= 0.42)) || (is3D && p.z < 0.15)) {
         ctx.font = `${(isSel || isCurEnd || stressed) ? '700' : '600'} 12px system-ui, sans-serif`;
         const tw = ctx.measureText(n.label).width, ly = p.sy + r + 13;
         ctx.fillStyle = palette.bg; ctx.globalAlpha = dimmed ? 0.45 : 0.88; ctx.fillRect(p.sx-tw/2-3, ly-11, tw+6, 14);
@@ -931,7 +1105,7 @@
       }
       ctx.restore();
     });
-    activeLabels.forEach(lb => drawPill(lb.text, lb.x, lb.y, lb.col));
+    activeLabels.forEach(lb => lb.full ? drawLabelPill(labelBlock(lb.text, 240, 3), lb.x, lb.y, lb.col) : drawPill(lb.text, lb.x, lb.y, lb.col));
   }
 
   let lastNow = performance.now();
@@ -958,46 +1132,113 @@
     return null;
   }
 
-  const hoverTip = document.getElementById('hoverTip');
-  canvas.addEventListener('pointerdown', e => { const r = canvas.getBoundingClientRect(); state.dragging = true; state.moved = false; state.lastX = e.clientX - r.left; state.lastY = e.clientY - r.top; canvas.setPointerCapture(e.pointerId); });
+  const hoverTip = document.getElementById('hoverTip'), legendEl = document.querySelector('.legend');
+  stage.addEventListener('scroll', () => legendEl.classList.toggle('away', stage.scrollTop > 16), { passive: true });
+  const isGraphView = () => state.viewMode === '2d' || state.viewMode === '3d' || state.viewMode === 'chaos';
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const pointers = new Map(); let pinchD = 0;
+  const pinchDist = () => { const p = [...pointers.values()]; return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); };
+
+  // ax/ay: optional anchor in canvas px that stays put while the 2D map zooms (used by pinch).
+  function zoomBy(f, ax, ay) {
+    if (state.viewMode === '2d') {
+      const z = clamp(state.zoom2D * f, 0.2, 2.2), k = z / state.zoom2D;
+      if (ax != null) { state.camX = ax - (ax - state.camX) * k; state.camY = ay - (ay - state.camY) * k; }
+      state.zoom2D = z;
+    } else state.zoom3D = clamp(state.zoom3D * f, 0.55, 2.2);
+    updZoom();
+  }
+  // One place for every way of picking a neuron: canvas click, keyboard, search, picker and side-panel buttons.
+  function selectNeuron(id) {
+    if (!NEURON_MAP[id]) return;
+    const changed = id !== state.selectedId;
+    state.selectedId = id; document.getElementById('circuitPicker').value = id;
+    state.sideTab = 'neuron'; syncSideTabs(); renderSidePanel(); announceSelection();
+    if (changed && state.viewMode === 'circuit') resetStageScroll();
+  }
+  function announceSelection() {
+    const n = NEURON_MAP[state.selectedId]; if (!n) return;
+    const msg = `${n.label}, ${LOBE_MAP[n.lobe].short}, ${incomingMap[n.id].length} inputs, ${outgoingMap[n.id].length} outputs`;
+    document.getElementById('srStatus').textContent = 'Selected ' + msg;
+    canvas.setAttribute('aria-label', `Oracle kernel map. Selected: ${msg}. Arrow keys move between neurons, Enter opens the Focus Circuit.`);
+  }
+  function resetStageScroll() {
+    stage.scrollTop = 0;
+    if (narrowMQ.matches && stage.getBoundingClientRect().top < 0) stage.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (e.isPrimary) pointers.clear();
+    pointers.set(e.pointerId, { x, y });
+    if (pointers.size === 2) { pinchD = pinchDist(); state.moved = true; return; }
+    state.dragging = true; state.moved = false; state.lastX = x; state.lastY = y;
+    if (isGraphView()) { try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
+  });
   canvas.addEventListener('pointermove', e => {
-    const r = canvas.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top, dx = sx - state.lastX, dy = sy - state.lastY;
-    if (state.dragging && (state.viewMode==='2d'||state.viewMode==='3d'||state.viewMode==='chaos')) {
+    const r = canvas.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: sx, y: sy });
+    if (pointers.size >= 2) {                 // two fingers: pinch to zoom
+      if (isGraphView()) { const d = pinchDist(), p = [...pointers.values()]; if (pinchD > 0 && d > 0) zoomBy(d / pinchD, (p[0].x + p[1].x)/2, (p[0].y + p[1].y)/2); pinchD = d; }
+      hoverTip.classList.add('hidden'); return;
+    }
+    const dx = sx - state.lastX, dy = sy - state.lastY;
+    if (state.dragging && isGraphView()) {
       if (Math.hypot(dx, dy) > 2) state.moved = true;
       if (state.viewMode === '2d') { state.camX += dx; state.camY += dy; } else { state.rotY += dx * 0.007; state.rotX = Math.max(-1.35, Math.min(1.35, state.rotX + dy * 0.007)); }
       state.lastX = sx; state.lastY = sy; hoverTip.classList.add('hidden'); return;
     }
     const hit = hitTest(sx, sy); state.hoveredId = hit ? hit.id : null;
-    canvas.style.cursor = hit ? 'pointer' : (state.viewMode==='circuit'||state.viewMode==='trace'?'default':'grab');
-    if (!hit || state.viewMode==='circuit' || state.viewMode==='trace') { hoverTip.classList.add('hidden'); return; }
+    canvas.style.cursor = hit ? 'pointer' : (isGraphView() ? 'grab' : 'default');
+    if (!hit || !isGraphView()) { hoverTip.classList.add('hidden'); return; }
     hoverTip.innerHTML = `<strong>${hit.label}</strong><div class="mono">${hit.sub}</div><div class="muted" style="margin-top:3px">${incomingMap[hit.id].length} inputs · ${outgoingMap[hit.id].length} outputs · Double-click for Focus Circuit</div>`;
     hoverTip.classList.remove('hidden');
     hoverTip.style.left = Math.min(cw - 250, sx + 14) + 'px'; hoverTip.style.top = Math.min(ch - 100, sy + 14) + 'px';
   });
-  canvas.addEventListener('pointerup', e => {
-    const r = canvas.getBoundingClientRect();
-    if (!state.moved) { const hit = hitTest(e.clientX - r.left, e.clientY - r.top); if (hit) { state.selectedId = hit.id; document.getElementById('circuitPicker').value = hit.id; state.sideTab = 'neuron'; syncSideTabs(); renderSidePanel(); } }
+  function endPointer(e, cancelled) {
+    const multi = pointers.size >= 2; pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinchD = 0;
+    if (pointers.size === 1) { const p = [...pointers.values()][0]; state.lastX = p.x; state.lastY = p.y; state.moved = true; return; }   // a finger is still down after a pinch: keep dragging, never a tap
+    if (!cancelled && !multi && !state.moved) {
+      const r = canvas.getBoundingClientRect(), hit = hitTest(e.clientX - r.left, e.clientY - r.top);
+      if (hit) selectNeuron(hit.id);
+    }
     state.dragging = false;
-  });
+    if (e.pointerType !== 'mouse') { state.hoveredId = null; hoverTip.classList.add('hidden'); }
+  }
+  canvas.addEventListener('pointerup', e => endPointer(e, false));
+  canvas.addEventListener('pointercancel', e => endPointer(e, true));
+  canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !state.dragging) { state.hoveredId = null; hoverTip.classList.add('hidden'); } });
   canvas.addEventListener('dblclick', e => {
     const r = canvas.getBoundingClientRect(), hit = hitTest(e.clientX - r.left, e.clientY - r.top);
-    if (hit) { state.selectedId = hit.id; document.getElementById('circuitPicker').value = hit.id; setViewMode('circuit'); }
+    if (hit) { selectNeuron(hit.id); setViewMode('circuit'); }
   });
   canvas.addEventListener('wheel', e => {
-    if (state.viewMode==='circuit'||state.viewMode==='trace') return;
-    e.preventDefault(); const f = e.deltaY < 0 ? 1.1 : 0.91;
-    if (state.viewMode === '2d') state.zoom2D = Math.max(0.3, Math.min(2.2, state.zoom2D*f)); else state.zoom3D = Math.max(0.55, Math.min(2.2, state.zoom3D*f));
-    updZoom();
+    if (!isGraphView()) return;               // card views: let the stage scroll
+    e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.1 : 0.91);
   }, { passive: false });
+  // Keyboard: the canvas takes focus; arrows walk the neuron list, Enter opens the Focus Circuit, + / - zoom.
+  canvas.addEventListener('keydown', e => {
+    const i = NEURONS.findIndex(n => n.id === state.selectedId), N = NEURONS.length; let j = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % N;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + N) % N;
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = N - 1;
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (state.viewMode !== 'circuit') setViewMode('circuit'); return; }
+    else if ((e.key === '+' || e.key === '=') && isGraphView()) { e.preventDefault(); zoomBy(1.15); return; }
+    else if (e.key === '-' && isGraphView()) { e.preventDefault(); zoomBy(0.86); return; }
+    else return;
+    e.preventDefault(); selectNeuron(NEURONS[j].id);
+  });
 
   function syncSideTabs() {
-    [['tabNeuron','neuron'],['tabPathway','pathway'],['tabChaos','chaos']].forEach(([id, k]) => { document.getElementById(id).className = state.sideTab===k ? 'active' : ''; });
+    [['tabNeuron','neuron'],['tabPathway','pathway'],['tabChaos','chaos']].forEach(([id, k]) => { const el = document.getElementById(id); el.className = state.sideTab===k ? 'active' : ''; el.setAttribute('aria-pressed', state.sideTab===k); });
   }
   function renderSidePanel() {
     const box = document.getElementById('sidePanelBody');
     if (state.sideTab === 'chaos') {
       const c = state.chaos, m = computeChaosPhysics();
-      const sl = (id, label, val, min, max, step, unit, desc) => `<div class="card"><div style="display:flex;justify-content:space-between"><strong>${label}</strong><span class="mono" style="font-weight:700">${val}${unit}</span></div><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}" /><div class="muted">${desc}</div></div>`;
+      const sl = (id, label, val, min, max, step, unit, desc) => `<div class="card"><div style="display:flex;justify-content:space-between"><strong>${label}</strong><span id="${id}Val" class="mono" style="font-weight:700">${val}${unit}</span></div><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}" data-unit="${unit}" aria-label="${label}" /><div class="muted">${desc}</div></div>`;
       box.innerHTML = `
         <div><strong>Live Chaos Fault-Injection Lab</strong>
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
@@ -1006,7 +1247,7 @@
           </div>
         </div>
         <label class="card" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-          <div><strong>Linux 2MB HugePages</strong><div class="muted">PageTables RAM: <strong class="mono">${m.pteGb.toFixed(1)} GB</strong></div></div>
+          <div><strong>Linux 2MB HugePages</strong><div class="muted">PageTables RAM: <strong id="ptePanel" class="mono">${m.pteGb.toFixed(1)} GB</strong></div></div>
           <input id="chkHuge" type="checkbox" ${c.hugePages?'checked':''} />
         </label>
         ${sl('slSess','Concurrent Sessions',c.sessions,50,3000,50,'','Multiplies 4KB PTEs when HugePages=OFF.')}
@@ -1015,7 +1256,7 @@
         ${sl('slLit','Literal SQL % (No Binds)',c.literalPct,0,95,5,'%','Fragments Shared Pool KGH subpools -> ORA-04031.')}
         ${sl('slIc','Interconnect UDP Loss',c.icLossPct,0,5,0.1,'%','Causes gc block lost & 500ms retry stalls.')}
         ${sl('slHot','Hot-Row Contention',c.hotRowContention,0,100,5,'%',state.engineVer==='26ai'?'26ai Lock-Free RESERVABLE absorbs 78% of TX contention!':'19c serializes on enq: TX - row lock. Try switching Engine to 26ai!')}`;
-      const bSl = (id, k) => { document.getElementById(id).oninput = e => { state.chaos[k] = Number(e.target.value); computeChaosPhysics(); renderSidePanel(); }; };
+      const bSl = (id, k) => { document.getElementById(id).oninput = e => { state.chaos[k] = Number(e.target.value); document.getElementById(id + 'Val').textContent = e.target.value + e.target.dataset.unit; const pm = computeChaosPhysics(); document.getElementById('ptePanel').textContent = pm.pteGb.toFixed(1) + ' GB'; }; };
       document.getElementById('chkHuge').onchange = e => { state.chaos.hugePages = e.target.checked; computeChaosPhysics(); renderSidePanel(); };
       bSl('slSess','sessions'); bSl('slRedo','redoAwaitMs'); bSl('slDg','dgSyncMs'); bSl('slLit','literalPct'); bSl('slIc','icLossPct'); bSl('slHot','hotRowContention');
       document.getElementById('pHealthy').onclick = () => { Object.assign(state.chaos,{sessions:400,hugePages:true,redoAwaitMs:0.6,literalPct:5,icLossPct:0,dgSyncMs:0.5,hotRowContention:15}); computeChaosPhysics(); renderSidePanel(); };
@@ -1027,9 +1268,9 @@
     if (state.sideTab === 'pathway') {
       if (state.viewMode === 'trace') {
         const tr = state.traceResult;
-        box.innerHTML = `<strong>A → B Shortest Causal Path (${tr.edges.length} Hops)</strong><div class="muted">${tr.directed?'Exact directed causal chain.':'Shortest bidirectional bridge.'}</div>` +
-          tr.edges.map((h, i) => `<button data-j="${h.to}" class="card card-click"><strong>${i+1}. ${NEURON_MAP[h.from].label} → ${NEURON_MAP[h.to].label}</strong><div style="color:var(--primary);margin-top:2px">${h.edge.label}${h.reversed?' (reverse)':''}</div><div class="mono" style="margin-top:2px">${NEURON_MAP[h.to].symbols}</div></button>`).join('');
-        box.querySelectorAll('[data-j]').forEach(el => { el.onclick = () => { state.selectedId = el.dataset.j; state.sideTab='neuron'; syncSideTabs(); renderSidePanel(); }; });
+        box.innerHTML = `<strong>A → B ${tr.directed?'Shortest Causal Path':'Bridge Path'} (${tr.edges.length} Hops)</strong><div class="muted">${tr.directed?'Exact directed causal chain.':'No directed chain links these two, so this is the shortest bridge. Hops marked ← run against their arrow and are not cause and effect.'}</div>` +
+          tr.edges.map((h, i) => `<button data-j="${h.to}" class="card card-click"><strong>${i+1}. ${NEURON_MAP[h.from].label} ${h.reversed?'←':'→'} ${NEURON_MAP[h.to].label}</strong><div style="color:var(--primary);margin-top:2px">${h.edge.label}${h.reversed?' (reverse)':''}</div><div class="mono" style="margin-top:2px">${NEURON_MAP[h.to].symbols}</div></button>`).join('');
+        box.querySelectorAll('[data-j]').forEach(el => { el.onclick = () => selectNeuron(el.dataset.j); });
         return;
       }
       const pw = getActivePathway();
@@ -1057,7 +1298,7 @@
       ${inc.map(e=>`<button data-j="${e.s}" class="card card-click"><strong>← ${NEURON_MAP[e.s].label}</strong><div class="muted">${e.label}</div></button>`).join('') || '<div class="muted">Root entry neuron.</div>'}
       <div><strong>Outgoing Effects (${out.length}) — click to step</strong></div>
       ${out.map(e=>`<button data-j="${e.t}" class="card card-click"><strong>→ ${NEURON_MAP[e.t].label}</strong><div class="muted">${e.label}</div></button>`).join('') || '<div class="muted">Terminal effector neuron.</div>'}`;
-    box.querySelectorAll('[data-j]').forEach(b => { b.onclick = () => { state.selectedId = b.dataset.j; document.getElementById('circuitPicker').value = state.selectedId; renderSidePanel(); }; });
+    box.querySelectorAll('[data-j]').forEach(b => { b.onclick = () => { selectNeuron(b.dataset.j); const f = box.querySelector('[data-j]'); if (f) f.focus({ preventScroll: true }); }; });
   }
 
   // 8KB Hex X-Ray Lab
@@ -1070,6 +1311,7 @@
     else if (st==='commit') { Object.assign(hexState,{scnBase:0x001A4C2A,seq:2,itlFlag:'--U- (Fast Commit)',itlFlagByte:0x20,itlLck:1,rowLockByte:1,tailCorrupt:false,redos:[{op:'OpCode 5.4',title:'Commit Record (ktccommit)',detail:'Marks Undo Header committed & frees TX enqueue. Row Lock Byte STAYS 0x01 until a future reader cleans it!'}]}); ['scn','itl_flg','chk','tail'].forEach(k=>hexState.changed.add(k)); }
     else if (st==='select') { Object.assign(hexState,{scnBase:0x001A4C31,seq:3,itlFlag:'C--- (Delayed Cleanout)',itlFlagByte:0x80,itlLck:0,rowLockByte:0,tailCorrupt:false,redos:[{op:'OpCode 4.1',title:'Delayed Cleanout During SELECT!',detail:'Pure SELECT checked Undo Header, cleared Lock Byte 0x01->0x00 & ITL->C---, emitting OpCode 4.1 REDO during a read!'}]}); ['scn','seq','itl_flg','itl_lck','row_lb','chk','tail'].forEach(k=>hexState.changed.add(k)); }
     else if (st==='corrupt') { hexState.tailCorrupt=true; hexState.changed.add('tail'); hexState.redos=[{op:'ORA-01578',title:'FRACTURED BLOCK DETECTED!',detail:'Tail Check 0x1FFC disagrees with kcbh header -> triggers Active Data Guard Auto Block Repair (ABMR) or RMAN BMR.'}]; }
+    [['hexBtnReset','clean'],['hexBtnUpdate','update'],['hexBtnCommit','commit'],['hexBtnSelect','select'],['hexBtnCorrupt','corrupt']].forEach(([id, k]) => { const b = document.getElementById(id); b.classList.toggle('active', st === k); b.setAttribute('aria-pressed', st === k); });
     renderHexLab();
   }
   function renderHexLab() {
@@ -1093,7 +1335,7 @@
         ${cell('0x003C','ITL #1 Lock Count',`${toHex(h.itlLck,4).match(/../g).join(' ')} (${h.itlLck})`,'itl_lck','Locked rows in this block.')}
       </div></div>
       <div class="hex-box"><strong>3. Row Piece #0 (Bottom-Up Data Layer)</strong><div class="hex-2col">
-        ${cell('0x1FD0','Row Header (fb|lb|cc)',`2C ${toHex(h.rowLockByte)} 03`,'row_lb',`Lock Byte=0x${toHex(h.rowLockByte)} points to ITL #1.`)}
+        ${cell('0x1FD0','Row Header (fb|lb|cc)',`2C ${toHex(h.rowLockByte)} 03`,'row_lb', h.rowLockByte ? `Lock Byte=0x${toHex(h.rowLockByte)} points to ITL #${h.rowLockByte}.` : 'Lock Byte=0x00: the row is unlocked and points to no ITL.')}
         ${cell('0x1FD3','Col #3: SAL',h.salVal===5000?'02 C2 33 (5000)':'02 C2 34 (5100)','row_val',`Oracle NUMBER value = ${h.salVal}.`)}
       </div></div>
       <div class="hex-box" style="${h.tailCorrupt?'border-color:var(--error)':''}"><strong>4. Block Tail Check (0x1FFC–0x1FFF)</strong>
@@ -1125,18 +1367,29 @@
     document.getElementById('graphControls').classList.toggle('hidden', !isGraph);
     document.getElementById('autoSpinBtn').classList.toggle('hidden', mode !== '3d' && !isChaos);
     document.getElementById('chaosHud').classList.toggle('hidden', !isChaos);
-    const hints = { circuit:'Click any Left/Right card to walk wire-by-wire', trace:'Pick From & To above to reveal exact causal hops', '2d':'Hover/click any neuron for direct labelled wires · Double-click for Focus Circuit', '3d':'Drag to orbit connected 3D brain · Click neuron to spotlight labelled wires', chaos:'Adjust Chaos Sliders on the right to watch live stress cascades in 3D' };
-    document.getElementById('canvasHint').textContent = hints[mode] || '';
-    [['mCircuit','circuit'],['mTrace','trace'],['mBrain2D','2d'],['mBrain3D','3d'],['mChaos','chaos'],['mHex','hex']].forEach(([id, k]) => { document.getElementById(id).className = mode===k ? 'active' : ''; });
-    if (isChaos) { state.sideTab='chaos'; computeChaosPhysics(); syncSideTabs(); renderSidePanel(); }
-    else if (isTrace) { state.sideTab='pathway'; state.traceResult = findShortestPath(state.traceFrom, state.traceTo); syncSideTabs(); renderSidePanel(); }
-    else if (isCircuit) { state.sideTab='neuron'; syncSideTabs(); renderSidePanel(); }
+    [['mCircuit','circuit'],['mTrace','trace'],['mBrain2D','2d'],['mBrain3D','3d'],['mChaos','chaos'],['mHex','hex']].forEach(([id, k]) => { const el = document.getElementById(id); el.className = mode===k ? 'active' : ''; el.setAttribute('aria-pressed', mode===k); });
+    canvas.style.touchAction = (isCircuit || isTrace) ? 'pan-y' : 'none';   // a finger scrolls the page over the card views, orbits/pans the graph views
+    state.contentH = 0; stage.scrollTop = 0; legendEl.classList.remove('away');
+    if (isChaos) { state.sideTab='chaos'; computeChaosPhysics(); }
+    else if (isTrace) { state.sideTab='pathway'; state.traceResult = findShortestPath(state.traceFrom, state.traceTo); }
+    else if (isCircuit) state.sideTab='neuron';
+    else if (state.sideTab==='chaos') state.sideTab = getActivePathway().steps ? 'pathway' : 'neuron';
+    if (!isHex) { syncSideTabs(); renderSidePanel(); layoutStage(); }   // the side panel is always filled, including on first load
+    updateHint();
     if (mode === '2d') fit2D();
     updZoom();
   }
+  function updateHint() {
+    const stacked = cw < STACK_W;
+    document.body.classList.toggle('stacked', stacked);     // hides the Left/Right wording when the circuit is one column
+    const hints = { circuit: stacked ? 'Click or tap any card to walk wire-by-wire' : 'Click any Left/Right card to walk wire-by-wire', trace:'Pick From & To above to reveal exact causal hops', '2d':'Hover/click any neuron for direct labelled wires · Double-click for Focus Circuit', '3d':'Drag to orbit connected 3D brain · Click neuron to spotlight labelled wires', chaos: narrowMQ.matches ? 'Adjust the Chaos Sliders below to watch live stress cascades in 3D' : 'Adjust Chaos Sliders on the right to watch live stress cascades in 3D' };
+    const more = !narrowMQ.matches && isScrollView() && state.contentH > viewH + 1 ? ' · scroll for the rest' : '';
+    const el = document.getElementById('canvasHint'), t = (hints[state.viewMode] || '') + more;
+    if (el.textContent !== t) el.textContent = t;
+  }
 
   function selectPathway(id) {
-    state.activePathwayId = id; state.simStep = 0; state.simProgress = 0; state.simPlaying = true;
+    state.activePathwayId = id; state.simStep = 0; state.simProgress = 0; state.simPlaying = !reduceMotion;
     const pw = getActivePathway(), isSim = pw.kind !== 'explore';
     document.getElementById('simControls').classList.toggle('hidden', !isSim);
     if (isSim) { state.sideTab='pathway'; state.activeLobeId='all'; renderLobes(); syncSideTabs(); }
@@ -1170,7 +1423,7 @@
   document.getElementById('openCircuitBtn').onclick = () => setViewMode('circuit');
   document.getElementById('themeBtn').onclick = () => { document.body.classList.toggle('light'); readTheme(); renderLobes(); renderSidePanel(); };
   document.getElementById('verToggle').onclick = e => { state.engineVer = state.engineVer==='26ai'?'19c':'26ai'; e.target.textContent=`Engine: ${state.engineVer}`; computeChaosPhysics(); renderSidePanel(); };
-  document.getElementById('circuitPicker').onchange = e => { state.selectedId = e.target.value; state.sideTab='neuron'; syncSideTabs(); renderSidePanel(); };
+  document.getElementById('circuitPicker').onchange = e => selectNeuron(e.target.value);
   const updTrace = () => { state.traceFrom = document.getElementById('traceFrom').value; state.traceTo = document.getElementById('traceTo').value; state.traceResult = findShortestPath(state.traceFrom, state.traceTo); state.sideTab='pathway'; syncSideTabs(); renderSidePanel(); };
   document.getElementById('traceFrom').onchange = updTrace;
   document.getElementById('traceTo').onchange   = updTrace;
@@ -1179,18 +1432,45 @@
   document.getElementById('edgeClarityBtn').onclick = e => { state.showAllWires = !state.showAllWires; e.target.textContent = state.showAllWires ? 'Wires: All 125 Bright' : 'Wires: Connected + Spotlight'; };
   document.getElementById('autoSpinBtn').onclick = e => { state.autoSpin = !state.autoSpin; e.target.textContent = `3D Orbit: ${state.autoSpin?'On':'Off'}`; };
   document.getElementById('resetCamBtn').onclick = () => { state.rotY=-0.35; state.rotX=0.22; state.zoom3D=1; fit2D(); updZoom(); };
-  document.getElementById('zoomInBtn').onclick   = () => { if (state.viewMode==='2d') state.zoom2D=Math.min(2.2,state.zoom2D*1.15); else state.zoom3D=Math.min(2.2,state.zoom3D*1.15); updZoom(); };
-  document.getElementById('zoomOutBtn').onclick  = () => { if (state.viewMode==='2d') state.zoom2D=Math.max(0.3,state.zoom2D*0.86); else state.zoom3D=Math.max(0.55,state.zoom3D*0.86); updZoom(); };
+  document.getElementById('zoomInBtn').onclick   = () => zoomBy(1.15);
+  document.getElementById('zoomOutBtn').onclick  = () => zoomBy(0.86);
   document.getElementById('tabNeuron').onclick   = () => { state.sideTab='neuron'; syncSideTabs(); renderSidePanel(); };
   document.getElementById('tabPathway').onclick  = () => { state.sideTab='pathway'; syncSideTabs(); renderSidePanel(); };
   document.getElementById('tabChaos').onclick    = () => { if (state.viewMode!=='chaos') setViewMode('chaos'); else { state.sideTab='chaos'; syncSideTabs(); renderSidePanel(); } };
   document.getElementById('simPlayBtn').onclick  = () => { state.simPlaying = !state.simPlaying; updateSimBadge(); };
   document.getElementById('simNextBtn').onclick  = () => { const pw = getActivePathway(); if (!pw.steps) return; state.simStep=(state.simStep+1)%pw.steps.length; state.simProgress=0; state.simPlaying=false; updateSimBadge(); renderSidePanel(); };
   document.getElementById('simPrevBtn').onclick  = () => { const pw = getActivePathway(); if (!pw.steps) return; state.simStep=(state.simStep-1+pw.steps.length)%pw.steps.length; state.simProgress=0; state.simPlaying=false; updateSimBadge(); renderSidePanel(); };
-  document.getElementById('searchBox').addEventListener('input', e => {
-    const q = e.target.value.trim().toLowerCase(); if (!q) return;
-    const f = NEURONS.find(n => `${n.id} ${n.label} ${n.sub} ${n.symbols} ${n.xtables} ${n.pathology}`.toLowerCase().includes(q));
-    if (f) { state.selectedId = f.id; document.getElementById('circuitPicker').value = f.id; state.sideTab='neuron'; syncSideTabs(); renderSidePanel(); }
+  // Search: every text field of a neuron is searched, the best match comes first, Enter steps through the rest, and a miss says so.
+  const searchBox = document.getElementById('searchBox'), searchInfo = document.getElementById('searchInfo');
+  let searchHits = [], searchPos = 0;
+  function searchNeurons(q) {
+    const hits = [];
+    NEURONS.forEach((n, i) => {
+      const label = n.label.toLowerCase(); let rank = -1;
+      if (label.startsWith(q) || n.id.toLowerCase() === 'n_' + q) rank = 0;
+      else if (label.includes(q)) rank = 1;
+      else if (`${n.id} ${n.sub} ${n.symbols} ${n.xtables}`.toLowerCase().includes(q)) rank = 2;
+      else if (`${n.anatomy} ${n.pathology} ${LOBE_MAP[n.lobe].name}`.toLowerCase().includes(q)) rank = 3;
+      else if (outgoingMap[n.id].some(e => e.label.toLowerCase().includes(q))) rank = 4;
+      if (rank >= 0) hits.push({ n, rank, i });
+    });
+    return hits.sort((a, b) => a.rank - b.rank || a.i - b.i).map(h => h.n);
+  }
+  function showSearchHit() {
+    selectNeuron(searchHits[searchPos].id);
+    searchInfo.textContent = searchHits.length > 1 ? `${searchPos + 1} of ${searchHits.length} · Enter = next` : '1 match';
+  }
+  searchBox.addEventListener('input', () => {
+    const q = searchBox.value.trim().toLowerCase();
+    searchHits = []; searchPos = 0; searchBox.classList.remove('miss');
+    if (q.length < 2) { searchInfo.textContent = q ? 'Type 2+ characters' : ''; return; }
+    searchHits = searchNeurons(q);
+    if (!searchHits.length) { searchBox.classList.add('miss'); searchInfo.textContent = 'No match'; return; }
+    showSearchHit();
+  });
+  searchBox.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && searchHits.length) { e.preventDefault(); searchPos = (searchPos + (e.shiftKey ? -1 : 1) + searchHits.length) % searchHits.length; showSearchHit(); }
+    else if (e.key === 'Escape') { searchBox.value = ''; searchHits = []; searchInfo.textContent = ''; searchBox.classList.remove('miss'); }
   });
   document.getElementById('hexBtnReset').onclick   = () => setHexStage('clean');
   document.getElementById('hexBtnUpdate').onclick  = () => setHexStage('update');
@@ -1198,14 +1478,27 @@
   document.getElementById('hexBtnSelect').onclick  = () => setHexStage('select');
   document.getElementById('hexBtnCorrupt').onclick = () => setHexStage('corrupt');
 
+  // Honour the OS "reduce motion" setting: no auto-orbit, no auto-play, no travelling dots unless the user starts them.
+  function applyMotionPref() {
+    reduceMotion = motionMQ.matches;
+    if (reduceMotion) { state.autoSpin = false; state.simPlaying = false; }
+    document.getElementById('autoSpinBtn').textContent = `3D Orbit: ${state.autoSpin?'On':'Off'}`;
+    updateSimBadge();
+  }
+  const onMQ = (mq, fn) => { if (mq.addEventListener) mq.addEventListener('change', fn); else mq.addListener(fn); };
+  onMQ(motionMQ, applyMotionPref);
+  onMQ(narrowMQ, resizeCanvas);
+
   readTheme();
   populateSelects();
-  new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
+  const ro = new ResizeObserver(() => resizeCanvas()); ro.observe(stage); ro.observe(canvas);
   resizeCanvas();
   renderPathways();
   renderLobes();
   setHexStage('clean');
+  applyMotionPref();
   setViewMode('3d'); // Opens directly on the connected orbiting 3D Brain with Focus Circuit & A->B one click away!
+  announceSelection();
   requestAnimationFrame(renderLoop);
 })();
 </script>
