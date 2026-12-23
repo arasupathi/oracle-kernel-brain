@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Interactive 3D Oracle Database (19c / 26ai) Architecture &amp; Internals Visualizer: 64 kernel components, 11 domains, 125 causal links, Focus Circuit, A-to-B Path Finder, Chaos Simulator, and 8KB Data Block Hex X-Ray." />
+  <meta property="og:title" content="Oracle Kernel Brain — Interactive 3D Architecture &amp; Internals Visualizer (19c / 26ai)" />
+  <meta property="og:description" content="Explore 64 Oracle Database kernel components across 11 architectural domains with Focus Circuit, A-to-B Causal Path Finder, Live Chaos Lab, and 8KB Block Byte-Level X-Ray." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://arasupathi.github.io/oracle-kernel-brain/" />
+  <title>Oracle Database Kernel Neural Brain — Complete Portable Edition (19c / 26ai)</title>
+  <style>
+    :root {
+      --bg: #090e1a; --card: #121a2d; --border: #25334d; --fg: #e2e8f0;
+      --muted: #94a3b8; --primary: #3b82f6; --primary-fg: #ffffff;
+      --success: #10b981; --warning: #f59e0b; --error: #ef4444; --code: #7dd3fc;
+      --chart-1: #0ea5e9; --chart-2: #14b8a6; --chart-3: #a855f7;
+      --chart-4: #3b82f6; --chart-5: #ec4899; --chart-6: #22c55e;
+    }
+    body.light {
+      --bg: #f8fafc; --card: #ffffff; --border: #cbd5e1; --fg: #0f172a;
+      --muted: #475569; --primary: #2563eb; --primary-fg: #ffffff;
+      --success: #059669; --warning: #d97706; --error: #dc2626; --code: #0369a1;
+      --chart-1: #0284c7; --chart-2: #0d9488; --chart-3: #9333ea;
+      --chart-4: #2563eb; --chart-5: #db2777; --chart-6: #16a34a;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+    .hidden { display: none !important; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--code); word-break: break-word; }
+    .muted { color: var(--muted); }
+    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+
+    header { flex-shrink: 0; background: var(--card); border-bottom: 1px solid var(--border); padding: 8px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); flex-shrink: 0; }
+    .brand h1 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+    .sub-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
+    .scroll-strip { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; font-size: 12px; white-space: nowrap; }
+
+    .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
+    button, select, input[type="text"] { font: inherit; font-size: 12px; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; outline: none; }
+    button { cursor: pointer; transition: border-color .15s, background-color .15s; }
+    button:hover { border-color: var(--primary); }
+    .seg button { border: none; background: transparent; color: var(--muted); padding: 5px 10px; border-radius: 6px; }
+    .seg button:hover { color: var(--fg); }
+    .seg button.active, button.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 600; }
+    button.btn-err { background: var(--error); color: #fff; border-color: var(--error); font-weight: 600; }
+    button.btn-soft { border-color: var(--primary); background: rgba(59,130,246,.14); font-weight: 600; }
+    button.pill { border-radius: 999px; padding: 3px 9px; display: inline-flex; align-items: center; gap: 5px; }
+
+    .workspace { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+    main { flex: 1; position: relative; min-height: 360px; overflow: hidden; background: var(--bg); }
+    canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    aside { width: 430px; flex-shrink: 0; background: var(--card); border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+    @media (max-width: 980px) {
+      .workspace { flex-direction: column; }
+      aside { width: 100%; max-height: 46vh; border-left: none; border-top: 1px solid var(--border); }
+    }
+
+    .side-head { flex-shrink: 0; padding: 8px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .side-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; font-size: 12px; line-height: 1.5; }
+    .card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .card-click { cursor: pointer; width: 100%; text-align: left; }
+    .card-click:hover { border-color: var(--primary); }
+    .card-err { border-color: rgba(239,68,68,.5); background: rgba(239,68,68,.09); }
+    .card-active { border-color: var(--primary); background: rgba(59,130,246,.12); }
+
+    .legend { position: absolute; top: 12px; left: 12px; display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px; opacity: .94; }
+    .legend-line { width: 14px; height: 2.5px; display: inline-block; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
+    .hud-bottom { position: absolute; bottom: 12px; left: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; font-size: 12px; opacity: .96; }
+    .chaos-hud { position: absolute; top: 12px; right: 12px; width: 265px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+    .hud-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .hud-kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px; font-family: ui-monospace, monospace; }
+    .tip { position: absolute; pointer-events: none; z-index: 20; max-width: 260px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+
+    /* 8KB Hex Workspace */
+    .hex-wrap { flex: 1; overflow-y: auto; padding: 16px; }
+    .hex-inner { max-width: 1140px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .hex-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+    @media (max-width: 920px) { .hex-grid { grid-template-columns: 1fr; } }
+    .hex-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 640px) { .hex-2col { grid-template-columns: 1fr; } }
+    .hex-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .hex-cell { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
+    .hex-changed { border-color: var(--warning); background: rgba(245,158,11,.15); font-weight: 600; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); font-size: 12px; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+  </style>
+</head>
+<body>
+
+  <!-- TOP COMMAND BAR -->
+  <header>
+    <div class="top-row">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>Oracle Kernel Neural Brain <span class="muted" style="font-weight:400">· 64 Neurons · 11 Lobes · 125 Synapses · 19c / 26ai</span></h1>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">
+        <div class="seg">
+          <button id="mCircuit" class="active">Focus Circuit</button>
+          <button id="mTrace">A → B Path</button>
+          <button id="mBrain2D">2D Lobes</button>
+          <button id="mBrain3D">3D Brain</button>
+          <button id="mChaos">Chaos Lab</button>
+          <button id="mHex">8KB Hex X-Ray</button>
+        </div>
+        <button id="verToggle" class="btn-soft">Engine: 26ai</button>
+        <input id="searchBox" type="text" placeholder="Jump: LGWR, X$BH, CSSD, MRP0..." style="width:200px" />
+        <button id="themeBtn">Light / Dark</button>
+      </div>
+    </div>
+
+    <div id="barCircuit" class="sub-row">
+      <span class="muted">Inspect Neuron:</span>
+      <select id="circuitPicker" style="max-width:290px"></select>
+      <span class="muted">Click any <strong>Left (Input)</strong> or <strong>Right (Output)</strong> card to step wire-by-wire with zero clutter.</span>
+    </div>
+
+    <div id="barTrace" class="sub-row hidden">
+      <span class="muted">From:</span><select id="traceFrom"></select>
+      <strong style="color:var(--primary)">→</strong>
+      <span class="muted">To:</span><select id="traceTo"></select>
+      <button id="traceSwap">Swap</button>
+      <span class="muted">Presets:</span>
+      <button data-preset="N_HP,N_SMON">HugePages → SMON</button>
+      <button data-preset="N_SAN,N_LMS">SAN LUN → RAC LMSn</button>
+      <button data-preset="N_TCP,N_SAN">Client TCP → SAN Disk</button>
+      <button data-preset="N_TT,N_ENQ">DG SYNC → TX Locks</button>
+      <button data-preset="N_CBO,N_WAIT">Literal SQL → Mutex</button>
+    </div>
+
+    <div id="barGraph" class="hidden" style="display:flex;flex-direction:column;gap:6px">
+      <div class="scroll-strip thin-scroll">
+        <span class="muted" style="font-weight:600">Animate Pathway:</span>
+        <div id="pathwayStrip" style="display:inline-flex;gap:6px"></div>
+      </div>
+      <div class="scroll-strip thin-scroll">
+        <span class="muted" style="font-weight:600">Filter Lobe:</span>
+        <div id="lobeStrip" style="display:inline-flex;gap:6px"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN BRAIN / CIRCUIT / CHAOS WORKSPACE -->
+  <div id="brainWorkspace" class="workspace">
+    <main>
+      <canvas id="brainCanvas"></canvas>
+
+      <div class="legend">
+        <span><span class="legend-line" id="legData"></span>Data/Ptr</span>
+        <span><span class="legend-line" id="legLock"></span>Lock/Sync</span>
+        <span><span class="legend-line" id="legWal"></span>WAL/Redo</span>
+        <span><span class="legend-line" id="legFail"></span>Cascade</span>
+      </div>
+
+      <div id="chaosHud" class="chaos-hud hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-weight:700">
+          <span>Live Kernel Stress</span>
+          <span id="hudStatusPill" class="badge">HEALTHY</span>
+        </div>
+        <div class="hud-grid">
+          <div class="hud-kpi"><div class="muted">PageTables</div><strong id="hudPte">0.5 GB</strong></div>
+          <div class="hud-kpi"><div class="muted">log file sync</div><strong id="hudLfs">0.8 ms</strong></div>
+          <div class="hud-kpi"><div class="muted">AAS / Cores</div><strong id="hudAas">4 / 32</strong></div>
+          <div class="hud-kpi"><div class="muted">GC Latency</div><strong id="hudGc">0.4 ms</strong></div>
+        </div>
+        <div id="hudAlerts" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+
+      <div class="hud-bottom">
+        <div id="graphControls" class="hidden" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <button id="zoomOutBtn">−</button>
+          <span id="zoomLabel" class="mono" style="width:42px;text-align:center">100%</span>
+          <button id="zoomInBtn">+</button>
+          <button id="edgeClarityBtn" class="btn-soft">Wires: Connected + Spotlight</button>
+          <button id="autoSpinBtn" class="btn-soft">3D Orbit: On</button>
+          <button id="resetCamBtn">Reset</button>
+        </div>
+        <div id="simControls" class="hidden" style="display:flex;align-items:center;gap:6px">
+          <button id="simPrevBtn">Prev</button>
+          <button id="simPlayBtn" class="active">Pause</button>
+          <button id="simNextBtn">Next</button>
+          <span id="simStepBadge" class="mono">1/1</span>
+        </div>
+        <span id="canvasHint" class="muted">Click any neighbor card to step across the Oracle kernel</span>
+      </div>
+
+      <div id="hoverTip" class="tip hidden"></div>
+    </main>
+
+    <aside>
+      <div class="side-head">
+        <div style="display:flex;gap:4px">
+          <button id="tabNeuron" class="active">Neuron Dossier</button>
+          <button id="tabPathway">Pathway / Trace</button>
+          <button id="tabChaos">Chaos Sliders</button>
+        </div>
+        <button id="openCircuitBtn" class="btn-soft">Focus Circuit</button>
+      </div>
+      <div id="sidePanelBody" class="side-body thin-scroll"></div>
+    </aside>
+  </div>
+
+  <!-- 8 KB DATA BLOCK HEX X-RAY WORKSPACE -->
+  <div id="hexWorkspace" class="hex-wrap thin-scroll hidden">
+    <div class="hex-inner">
+      <div class="hex-box">
+        <div class="top-row">
+          <div>
+            <h2 style="margin:0;font-size:16px">8,192-Byte Oracle Heap Data Block — Live Binary &amp; Hex X-Ray</h2>
+            <div class="muted" style="margin-top:3px">Execute real SQL lifecycle operations and watch exact offsets (<span class="mono">kcbh</span>, <span class="mono">ktbbh</span> ITL, Row Lock Byte, XOR Checksum, and <span class="mono">0x1FFC</span> Tail Check) mutate live.</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button id="hexBtnReset">0. Clean Block</button>
+            <button id="hexBtnUpdate" class="active">1. UPDATE (Lock ITL #1)</button>
+            <button id="hexBtnCommit" style="border-color:var(--success)">2. Fast COMMIT</button>
+            <button id="hexBtnSelect" style="border-color:var(--warning)">3. SELECT (Delayed Cleanout)</button>
+            <button id="hexBtnCorrupt" class="btn-err">4. Torn Write (ORA-01578)</button>
+          </div>
+        </div>
+        <div id="hexBanner" class="card"></div>
+      </div>
+      <div class="hex-grid">
+        <div id="hexRegions" style="display:flex;flex-direction:column;gap:12px"></div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="hex-box">
+            <strong>Block Integrity &amp; Tail Check Verifier</strong>
+            <div id="hexVerifyBox" style="display:flex;flex-direction:column;gap:6px"></div>
+          </div>
+          <div class="hex-box">
+            <strong>Emitted Redo Change Vectors (WAL)</strong>
+            <div id="hexRedoLog" style="display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLEAN EDUCATIONAL & TRADEMARK DISCLAIMER FOOTER -->
+  <footer style="flex-shrink:0;background:var(--card);border-top:1px solid var(--border);padding:5px 14px;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px">
+    <span>Independent educational visualization for Oracle DBA architecture &amp; internals learning · Synthetic simulations only</span>
+    <span>Not affiliated with or endorsed by Oracle Corporation · Oracle®, Exadata, and Data Guard are registered trademarks of Oracle Corporation</span>
+  </footer>
+
+<script>
+(() => {
+  const LOBES = [
+    { id:'os',    name:'1. Brainstem (Linux OS / SAN / Net)', short:'1. OS / SAN / Net', token:'--chart-1', p3:[-0.95, 0.55, 0.25], grid:[0, 2] },
+    { id:'gi',    name:'2. Cerebellum (GI / Cluster / ASM)',  short:'2. GI / ASM',       token:'--chart-2', p3:[-0.85,-0.45, 0.30], grid:[0, 1] },
+    { id:'rac',   name:'3. Corpus Callosum (RAC / Fusion)',   short:'3. RAC / Fusion',   token:'--chart-3', p3:[-0.25,-0.78, 0.35], grid:[1, 0] },
+    { id:'mem',   name:'4. Hippocampus (SGA / Buffer / PGA)', short:'4. SGA / Memory',   token:'--chart-4', p3:[ 0.00, 0.00, 0.00], grid:[1, 1] },
+    { id:'conc',  name:'5. Thalamus (Locks / Waits / ASH)',   short:'5. Concurrency',    token:'--warning', p3:[-0.25, 0.65,-0.25], grid:[1, 2] },
+    { id:'stor',  name:'6. Persistence (Blocks / Redo/Undo)', short:'6. Storage / Redo', token:'--error',   p3:[ 0.30, 0.72, 0.25], grid:[2, 2] },
+    { id:'multi', name:'7. Prefrontal (CDB / PDB / 26ai AI)', short:'7. CDB / 26ai',     token:'--chart-5', p3:[ 0.85, 0.22, 0.35], grid:[2, 1] },
+    { id:'sql',   name:'8. Motor Cortex (SQL / CBO / VM)',    short:'8. SQL / CBO',      token:'--chart-6', p3:[ 0.65,-0.60, 0.25], grid:[2, 0] },
+    { id:'dg',    name:'9. Mirror Hemisphere (Data Guard)',   short:'9. Data Guard',     token:'--success', p3:[ 0.35, 0.48,-0.82], grid:[3, 2] },
+    { id:'exa',   name:'10. Exadata RDMA Storage Cells',      short:'10. Exadata RDMA',  token:'--chart-1', p3:[-0.45, 0.40, 0.85], grid:[0, 0] },
+    { id:'rec',   name:'11. Backup / Flashback / GoldenGate', short:'11. RMAN / GG',     token:'--chart-2', p3:[ 0.80,-0.25,-0.70], grid:[3, 1] },
+  ];
+  const LOBE_MAP = Object.fromEntries(LOBES.map(l => [l.id, l]));
+
+  const RAW_NEURONS = [
+    ['N_TCP',  'os',   'TCP / SQL*Net',       'ns* / nt*',            'Documented+Observed', 'nsbasic_brc, nsbasic_bsd, ttc*',          'V$SESSION (MACHINE, PROGRAM)',     'Linux TCP socket receiving Two-Task Common RPC packets from OCI/JDBC clients.', 'Chatty N+1 app loops -> SQL*Net message from client; small SDU -> more data to client.'],
+    ['N_HP',   'os',   'Linux HugePages',     'skgm* / 2MB Pages',    'Documented+Observed', 'skgmattach, skgmcreate, shmat()',         '/proc/meminfo (PageTables)',       'Pins SGA granules in non-swappable 2MB pages (USE_LARGE_PAGES=ONLY). Incompatible with AMM (/dev/shm). Cuts PageTables RAM by 512x.', 'Missing HugePages: 128GB SGA x 1000 sessions wastes ~256GB RAM in 4KB PTEs -> kswapd thrashing -> CSSD fencing!'],
+    ['N_AIO',  'os',   'O_DIRECT & libaio',   'skgfr* / io_submit',   'Documented',          'skgfqio, io_submit, io_getevents',        '/proc/sys/fs/aio-nr',              'Bypasses Linux page cache and batches async block I/O requests.', 'Exceeding fs.aio-max-nr raises ORA-27090; buffered I/O causes double caching.'],
+    ['N_SAN',  'os',   'SAN Multipath / LUN', 'ALUA / ASMFD / NVMe',  'Documented+Observed', 'multipathd, mq-deadline/none, ASMFD',     'iostat -xm (r_await, w_await)',    'Physical FC SAN / iSCSI / NVMe block storage with persistent WWNs and ASMFD write protection.', 'Redo LUN w_await > 10ms cascades into log file parallel write -> log file sync -> TX chains -> RAC gc busy.'],
+    ['N_IC',   'os',   'RAC Interconnect',    'skgxp* / UDP / HAIP',  'Documented+Observed', 'skgxpsnd, skgxprcv, HAIP',                'GV$CLUSTER_INTERCONNECTS, nstat',  'Dedicated private NIC fabric (UDP/Ethernet or RDS/RoCE) with Jumbo Frames (MTU 9000).', 'Low net.core.rmem_max or MTU mismatch drops UDP silently -> gc cr/current block lost + 500ms stalls.'],
+    ['N_SCHED','os',   'Linux RT Scheduler',  'SCHED_RR / CPU RunQ',  'Documented',          'skgp*, sched_setscheduler',               'ps -eo cls,rtprio,wchan',          'Schedules ocssd, cssdmonitor, LMSn, and VKTM at real-time OS priority.', 'CPU saturation / VM steal starves LMSn (gc congested) or ocssd (instant node fence reboot).'],
+    ['N_OHASD','gi',   'OHASD / GPnP',        'ohasd / gpnpd / OLR',  'Documented',          'ohasd.bin, gpnpd.bin, gipcd.bin',         'crsctl stat res -t -init',         'Lower clusterware root spawned by systemd; GPnP XML profile bootstraps ASM before OCR mounts.', 'Corrupt GPnP profile or OLR blocks clusterware startup on node.'],
+    ['N_CSSD', 'gi',   'CSSD Quorum & Fence', 'ocssd / Voting',       'Documented',          'ocssd.bin, cssdagent, cssdmonitor',       'crsctl query css votedisk',        'Enforces network (30s misscount) + disk (200s disktimeout) heartbeats & >50% Voting File quorum; hard-reboots split/hung nodes.', 'Heartbeat miss triggers self-fence reboot -> LMON GRD Reconfiguration + SMON instance recovery.'],
+    ['N_CRSD', 'gi',   'CRSD / SCAN / OCR',   'crsd / oraagent',      'Documented',          'crsd.bin, evmd.bin, oraagent',            'crsctl stat res -t, ocrcheck',     'Upper HA manager reading OCR inside ASM to orchestrate DB instances, services, VIPs, SCAN, and FAN/ONS.', 'Misplaced RAC services scatter workloads across nodes causing Cache Fusion storms.'],
+    ['N_ASM',  'gi',   'ASM Extent Engine',   'X$KFFXP / 1-4-16 AU',  'Documented+Observed', 'kff*, kfd*, kfg*, RBAL',                  'X$KFFXP, V$ASM_DISKGROUP',         'Maps Oracle files to Variable Size AUs (1/4/16 AU) with Coarse (1 AU) datafile striping & Fine (128KB) redo striping.', 'Unbalanced LUNs or rebalance power storms saturate SAN IOPS.'],
+    ['N_PST',  'gi',   'ASM DiskHdr & PST',   'kfed / File #1 / ACD', 'Internals/Observed',  'kfb*, KFBTYP_DISKHEAD, KFBTYP_PST_META',  'kfed read aun=0 blkn=0',           'AU 0 Block 0 holds f1b1locn -> File #1 Directory, File #3 ACD metadata redo, and Partner Status Table (PST).', 'Overwritten AU 0 header without ASMFD blocks diskgroup mount until repaired from backup header.'],
+    ['N_GRD',  'rac',  'GRD Master Dir',      'X$KJBR / X$KJBL',      'Documented+Observed', 'kjbr*, kjbl*, kcl*',                      'X$KJBR, X$KJBL, V$GCSPFMASTER_INFO','Distributed hash directory across Shared Pools tracking master node, mode (NULL/S/X), role, and Past Images.', 'Remote mastering turns local operations into 3-way network hops; large buffer caches bloat GRD memory.'],
+    ['N_LMS',  'rac',  'GCS LMSn Fusion',     '2/3-Way / Past Image', 'Documented+Observed', 'kjcl*, kclgcr, LMS0..LMSz',               'GV$SYSSTAT (gc*), V$BH (PI)',      'Real-time shippers executing 2-way/3-way Cache Fusion and Past Image (STATE=8) dirty transfers without disk flush.', 'gc current block busy (redo flush wait), gc congested (LMS CPU), gc lost (UDP drops).'],
+    ['N_LMON', 'rac',  'GES LMON / LMD0',     'Reconfig / Global Enq','Documented+Observed', 'kjm*, kjl*, LMON, LMD0, LCK0',            'V$GES_ENQUEUE',                    'LMD0 manages global enqueues; LCK0 syncs library/row cache; LMON executes Freeze->Remaster->Thaw GRD Reconfiguration.', 'Node eviction causes cluster-wide reconfiguration brownout across surviving instances.'],
+    ['N_DRM',  'rac',  'Dynamic Remastering', 'kjdrm* / Affinity',    'Documented+Observed', 'kjdrm*, _gc_policy_time',                 'V$GCSPFMASTER_INFO, X$KJDRMHV',    'Moves object GRD mastership onto the dominant accessing node to eliminate interconnect hops.', 'Oscillating multi-node access causes DRM storms: gcs drm freeze in enter server mode.'],
+    ['N_FSGA', 'mem',  'Fixed SGA Globals',   'X$KSMFSV',             'Internals/Observed',  'ksmfsv*, kcsgscn_, kcrfa_, kcbbxsv_',     'X$KSMFSV, oradebug peek',          'Constant-layout bootstrap table at base of SGA holding global C pointers, SCN clock, and latch roots.', 'Corruption crashes instance immediately (ORA-00600/07445).'],
+    ['N_KGH',  'mem',  'Shared Pool KGH',     'kghalo / 7 Subpools',  'Internals/Observed',  'kghalo, kghfre, kghalp, kghfnd',          'V$SGASTAT, X$KSMCH (Lab only!)',   'Custom heap allocator split into subpools x 4 durations with free/recr/freeabl/perm chunks + 5% Reserved Area.', 'Literal SQL fragments freelists -> shared pool latch contention -> ORA-04031.'],
+    ['N_KGL',  'mem',  'Library Cache',       'X$KGLOB / Cursors',    'Documented+Observed', 'kglget, kglpin, kglhdgn, kgllkal',        'X$KGLOB, V$SQL_SHARED_CURSOR',     'Parent & Child SQL cursors, PL/SQL units, and handles protected by atomic kgx* mutexes.', 'Child cursor explosion (>100) triggers cursor: pin S wait on X and library cache: mutex X.'],
+    ['N_CBC',  'mem',  'Buffer Cache CBC',    'X$BH / TCH LRU',       'Documented+Observed', 'kcbgtcr, kcbgcur, kcbchg1, kcbzib',       'X$BH (HLADDR, STATE, TCH)',        'Hashes (TS#, DBA) across CBC chains linking X$BH frames (XCUR/SCUR/CR/PI) with Midpoint TCH LRU.', 'Hot blocks trigger latch: cache buffers chains or buffer busy waits; excessive CR clones exhaust cache.'],
+    ['N_CKPTQ','mem',  'Working Sets / CKPTQ','X$KCBWDS / Low RBA',   'Documented+Observed', 'kcbb*, kcbw*, FAST_START_MTTR_TARGET',    'X$KCBWDS, V$INSTANCE_RECOVERY',    'Partitions Buffer Cache per DBWn with Main LRU, Dirty LRUW, and Checkpoint Queue sorted by oldest Low RBA.', 'Slow DBWn or small redo logs trigger free buffer waits and checkpoint incomplete stalls.'],
+    ['N_LOGBUF','mem', 'Redo Buffer & IMU',   'Public/Private Strand','Documented+Observed', 'kcrfw_copy_cv, _in_memory_undo',          'X$KCRFSTRAND, V$SYSSTAT (IMU)',    'Public Redo Strands buffer change vectors before LGWR; single-instance IMU uses Shared Pool private strands.', 'Undersized strands or disabled IMU (RAC/Supplemental Log) increase redo latch contention.'],
+    ['N_VEC',  'mem',  '26ai Vector & IM Pool','HNSW / IMCU SGA',     'Documented',          'VECTOR_MEMORY_SIZE, INMEMORY_SIZE',       'V$VECTOR_MEMORY_POOL, V$IM_SEGMENTS','26ai Vector Pool holds In-Memory HNSW Neighbor Graph & IVF centroids; IM Store holds columnar IMCUs.', 'Undersized VECTOR_MEMORY_SIZE degrades HNSW vector search to full scans.'],
+    ['N_PGA',  'mem',  'PGA / UGA Workareas', 'Hash / Sort / TEMP',   'Documented+Observed', 'ksmug*, qerhj*, PGA_AGGREGATE_LIMIT',     'V$PGASTAT, V$SQL_WORKAREA_ACTIVE', 'Process-private Tunable hash/sort workareas (spilling to TEMP) + Untunable PL/SQL heaps.', 'Bad hash join or unbounded BULK COLLECT triggers ORA-04036 or massive TEMP spills.'],
+    ['N_MUTEX','conc', 'Atomic Mutexes',      'kgx* / lock cmpxchg',  'Internals/Observed',  'kgxSharedExamine, kgxExclusive, kgxWait', 'V$MUTEX_SLEEP',                    '16–28B CPU-atomic compare-and-swap primitives embedded directly inside X$KGLOB objects.', 'Hot SQL with high child versions or hard parse storms -> cursor: pin S wait on X.'],
+    ['N_LATCH','conc', 'Spin Latches',        'kslgetl / X$KSLLT',    'Documented+Observed', 'kslgetl, kslgetsl, kslfre, _spin_count',  'V$LATCH, X$KSLLT',                 'Non-FIFO short spinlocks protecting SGA hash chains and freelists; spin 2000 cycles before sleep.', 'Hot CBC bucket or fractured shared pool -> CPU spike + latch sleeps.'],
+    ['N_BPIN', 'conc', 'Buffer Pins',         'X$BH Pin / StateObj',  'Internals/Observed',  'kcb*, X$KCBKP',                           'V$WAITSTAT, V$SESSION',            'Pinned on individual X$BH frame during I/O or mutation so hot CBC latch releases immediately.', 'Concurrent reads/writes to same block -> buffer busy waits / read by other session.'],
+    ['N_ENQ',  'conc', 'Enqueue FIFO Locks',  'ksqgtlctx / TX / TM',  'Documented+Observed', 'ksqgtlctx, ksqrcl, ksqcnv',               'GV$LOCK, X$KSQRS, X$KSQEQ',        'FIFO queued logical locks; zero SGA row-lock table (TX locks live as 1B ITL pointers inside 8KB blocks!).', 'Uncommitted TX -> enq: TX - row lock; unindexed FK -> enq: TM; low-cache seq -> enq: SQ.'],
+    ['N_SO',   'conc', 'State Object Tree',   'kss* / Crash Unwind',  'Internals/Observed',  'kssadf, kssdel, kssrmp',                  'oradebug dump processstate 266',   'Parent->child C struct ownership graph enabling safe dead-process cleanup without corrupting SGA.', 'Allows PMON/CLMN to unwind kill -9 or ORA-07445 sessions cleanly.'],
+    ['N_WAIT', 'conc', 'Wait Engine & ASH',   'kslwtbctx / X$ASH',    'Documented+Observed', 'kslwtbctx, kslwtectx, MMNL',              'V$SESSION_WAIT, V$ACTIVE_SESSION_HISTORY','C hooks bracket every wait; ASH takes lockless 1s dirty reads of X$KSUSE into SGA ring.', 'Primary nervous system mapping SQL_ID + PLAN_LINE + EVENT + FINAL_BLOCKING_SESSION.'],
+    ['N_PMON', 'conc', 'PMON / CLMN / LREG',  'Cleanup & Register',   'Documented',          'ksbdispatch, PMON, CLMN, CLnn, LREG',     'V$BGPROCESS, V$PROCESS',           'PMON detects dead processes; CLMN/CLnn unwind State Object trees in parallel; LREG registers services.', 'Mass session kills saturate CLnn slaves delaying lock cleanup.'],
+    ['N_BLK',  'stor', '8 KB Block Layout',   'kcbh / ITL / TailChk', 'Internals/Observed',  'kcbh, ktbbh, kdbh, kdr*',                 'ALTER SYSTEM DUMP DATAFILE BLOCK', '20B Cache Header -> 24B ITL slots -> Row Dir down / Row Data up (3B header + lock byte) -> 4B Tail Check.', 'Tail mismatch -> ORA-01578; ITL full -> TX allocate ITL; PCTFREE breach -> row migration.'],
+    ['N_ASSM', 'stor', 'ASSM Space Bitmaps',  'ktsp* / L1-L2-L3',     'Documented+Observed', 'ktsp*, ktsf*, LHWM / HHWM',               'DBA_TABLESPACES, DBMS_SPACE',      '3-level in-segment bitmap hierarchy (L3->L2->L1 fullness buckets) with PID hashing.', 'Rapid concurrent segment growth causes enq: HW - contention or bitmap buffer busy waits.'],
+    ['N_BTREE','stor', 'B-Tree Indexes',      'kdi* / 50-50 & 90-10', 'Documented+Observed', 'kdi*, kdisle',                            'DBA_INDEXES (BLEVEL, LEAF_BLOCKS)','Height-balanced B-tree with doubly-linked leaves; ascending keys trigger 90-10 right-hand splits.', 'Monotonic PK inserts in RAC hammer rightmost leaf -> enq: TX - index contention + gc buffer busy.'],
+    ['N_UNDO', 'stor', 'Undo & MVCC CR',      'ktuap / UBA / 5.1',    'Documented+Observed', 'ktuap, ktugur, OpCode 5.1 & 4.1',         'V$UNDOSTAT, V$ROLLSTAT',           'Before-images (5.1) chained via UBA roll cloned buffers (STATE=3) back; Fast Commit causes Delayed Cleanout (4.1).', 'Overwritten undo during long query -> ORA-01555; Delayed Cleanout makes SELECT generate redo.'],
+    ['N_REDO', 'stor', 'Redo Generator',      'kcrfw_redo_gen / WAL', 'Documented+Observed', 'kcrfw_redo_gen, kcrfw_copy_cv',           'ALTER SYSTEM DUMP LOGFILE',        'Builds paired Layer.Opcode change vectors (5.1 undo + 11.5 update + 5.4 commit) enforcing WAL.', 'Over-indexing, Supplemental Logging, or row-by-row DML amplify redo volume.'],
+    ['N_LGWR', 'stor', 'LGWR / LGnn Commit',  'Group Commit / Sync',  'Documented+Observed', 'kcrfw_redo_write, kcrf_commit_force',     'V$LOG, V$EVENT_HISTOGRAM',         'Sequential O_DIRECT Group Commit writer (log file parallel write) with adaptive post/wait vs polling.', 'Single biggest OLTP chokepoint: stalls log file sync, extends TX locks, and blocks RAC LMSn PI ships!'],
+    ['N_DBWN', 'stor', 'DBWn & CKPT',         'STEAL / NO-FORCE',     'Documented',          'kcbbwlru, DBW0..DBWz, CKPT',              'V$DATAFILE_HEADER',                'Flushes dirty buffers asynchronously off CKPTQ; CKPT advances datafile/controlfile Checkpoint SCN.', 'Slow dirty writes cause free buffer waits and log file switch (checkpoint incomplete).'],
+    ['N_SMON', 'stor', 'SMON Crash Recovery', 'Roll Fwd -> Roll Back','Documented',          'ktm*, SMON, PARALLEL_RECOVERY',           'V$FAST_START_TRANSACTIONS',        '2-Phase ARIES recovery: Phase 1 replays redo Checkpoint RBA -> EoR, opens DB; Phase 2 rolls back uncommitted TXs.', 'Giant uncommitted batch crash triggers prolonged Phase 2 undo rollback after open.'],
+    ['N_SCN',  'stor', 'Global SCN Clock',    'kcsgscn_ / 64-bit',    'Documented+Observed', 'kcsgscn_, kcmgas',                        'V$DATABASE (CURRENT_SCN)',         'Monotonic logical clock ordering commits, MVCC snapshots, redo RBAs, Data Guard apply, and DB links.', 'Remote DB-link pulls local SCN up to max(local, remote).'],
+    ['N_PDB',  'multi','CDB/PDB CON_ID',      'Local Undo / Links',   'Documented+Observed', 'CON_ID, Metadata/Data Links',             'V$PDBS, V$RSRCPDBMETRIC',          'Mandatory in 23ai/26ai: shared engine + isolated dictionaries via CON_ID, Local Undo, and CDB Resource Plans.', 'Unbounded PDBs cause noisy-neighbour SGA/CPU/IOPS starvation.'],
+    ['N_LFR',  'multi','26ai Lock-Free/JSON', 'RESERVABLE / Duality', 'Documented',          'RESERVABLE, JSON Duality ETAG',           'USER_JSON_DUALITY_VIEWS',          'Lock-Free Reservations journal +/- deltas eliminating hot-row TX contention; JSON Duality projects tables as JSON.', 'Eliminates classic hot-account/inventory enq: TX - row lock bottlenecks in 26ai.'],
+    ['N_ONNX', 'multi','26ai ONNX & TrueCache','In-DB AI / Diskless', 'Documented',          'DBMS_VECTOR.LOAD_ONNX_MODEL, True Cache', 'DBA_MINING_MODELS, DBA_VECTORS',   'Runs ONNX models inside Oracle (works behind corporate proxies!) + diskless active read-only True Cache.', 'Offloads read storms via True Cache and eliminates external LLM network hops.'],
+    ['N_FW',   'multi','26ai SQL Firewall',   'Kernel Allowlist/TDE', 'Documented',          'DBMS_SQL_FIREWALL, VPD, TDE',             'DBA_SQL_FIREWALL_STATUS',          'Inspects SQL grammar, IP, OS user, and client program inside kernel before parse/execution.', 'Blocks SQL injection and credential-theft lateral movement before execution.'],
+    ['N_OPI',  'sql',  'OPI / TTC Driver',    'opiprs / opiexe',      'Internals/Observed',  'opiodr, opiprs, opiexe, opifch2',         'V$SQL, V$OPEN_CURSOR',             'Server-side RPC engine handling Parse, Bind, Execute, Array Fetch, and Session Cursor Cache.', 'Arraysize=1 or parse-per-execute multiplies network roundtrips and CPU overhead.'],
+    ['N_CBO',  'sql',  'Compiler & CBO',      'kksfbc / kko* / 10053','Documented+Observed', 'kksfbc, kkoipt, kkogcp, Adaptive Plans',  'V$SQL_PLAN, V$SQL_SHARED_CURSOR',  'Cursor sharing, SQL transformation, histograms/extended stats, join costing, and Adaptive Plans.', 'Stale stats or bind skew cause plan flips spilling PGA to TEMP or saturating CBC latches.'],
+    ['N_QER',  'sql',  'Volcano Row Sources', 'qer* / eva* / PX TQ',  'Internals/Observed',  'qertbFetch, qerixFetch, qerhjFetch, eva*','V$SQL_PLAN_STATISTICS_ALL',        'Pull-based C iterator pipeline executing every plan line + Parallel Table Queues (TQ).', 'Poor selectivity multiplies buffer gets per row (kcbgtcr CPU burn).'],
+    ['N_PLSQL','sql',  'PL/SQL VM & Hooks',   'pevm* / Triggers/Jobs','Documented+Observed', 'pfrrun, pevm_*, DBA_TRIGGERS, DB_LINKS',  'DBA_DEPENDENCIES, DBA_SCHEDULER_JOBS','Interpreted M-code VM executing procedures, hidden mutation triggers, scheduler jobs, and DB links.', 'Row-by-row SQL loops cause millions of context switches; hidden triggers obscure write amplification.'],
+    ['N_KQF',  'sql',  'X$ Fixed-Table Engine','kqf* / X$KQFCO',      'Internals/Observed',  'kqfd*, kqfg*, X$KQFTA, X$KQFCO, X$KSPPI', 'X$KQFTA, X$KQFCO',                 'Zero-I/O runtime metadata layer exposing live SGA/PGA internal structures directly to SQL fixed tables.', 'Essential internals diagnostic reference for mapping V$ view definitions and internal wait instrumentation.'],
+    ['N_TT',   'dg',   'DG Redo Ship (TTnn)', 'SYNC / ASYNC Transport','Documented',         'TT00..TTnn (LNSn), SYNC AFFIRM, NET_TIMEOUT','V$MANAGED_STANDBY, V$ARCHIVED_LOG','Ships online redo from Primary to Standby/Far Sync. SYNC mode couples into Primary LGWR commit path!', 'WAN latency spike in SYNC AFFIRM directly stalls Primary LGWR and log file sync.'],
+    ['N_RFS',  'dg',   'Standby RFS & SRLs',  'Remote File Server',   'Documented',          'RFS, Standby Redo Logs (SRL)',            'V$STANDBY_LOG, V$DATAGUARD_STATS', 'Receives shipped redo on Standby and persists sequentially to Standby Redo Logs (SRL).', 'Missing or undersized SRLs prevent Real-Time Apply and break SYNC durability.'],
+    ['N_MRP',  'dg',   'ADG MRP0 Parallel',   'PR0n Apply / ABR',     'Documented',          'MRP0, PR00..PRnn, Auto Block Repair',     'V$RECOVERY_PROGRESS',              'Continuously applies SRL redo in parallel while Standby serves ADG Read-Only queries.', 'Apply lag breaches RPO/RTO and triggers ORA-01555 on ADG readers.'],
+    ['N_FSFO', 'dg',   'DG Broker & FSFO',    'Observer Quorum',      'Documented',          'DMON, FSFO Observer, Far Sync',           'DGMGRL SHOW CONFIGURATION',        'Third-site Observer monitors Primary & Standby health to authorize automatic failover without split-brain.', 'Misconfigured Observer quorum or unreachable Far Sync delays failover.'],
+    ['N_ABR',  'dg',   'Auto Block Repair',   'ORA-01578 Self-Heal',  'Documented',          'ABMR, Automatic Block Media Recovery',    'V$DATABASE_BLOCK_CORRUPTION',      'Transparently pulls clean copy of corrupt ORA-01578 block from ADG Standby in real time!', 'Turns fatal datafile block corruption into silent sub-second self-heal.'],
+    ['N_IDB',  'exa',  'Exadata iDB / RoCE',  'RDMA Zero-Copy Net',   'Documented',          'iDB protocol, RoCEv2 / InfiniBand RDMA',  'V$CELL, V$CELL_STATE',             'Intelligent Database protocol pushing SQL predicates, column lists, and Bloom filters to Storage Cells.', 'RoCE congestion or PFC pause storms degrade Smart Scan offload.'],
+    ['N_CELL', 'exa',  'CELLSRV Smart Scan',  'Predicate Offload',    'Documented',          'CELLSRV, cell smart table scan',          'V$SYSSTAT (cell physical IO)',     'Executes Direct Path Read filtering, column projection, and decryption on storage cell CPUs.', 'Falling back to buffered reads disables Smart Scan completely.'],
+    ['N_STIDX','exa',  'Storage Indexes',     '1MB Min/Max Prune',    'Documented',          'In-memory 1MB Region Min/Max Map',        'cell physical IO bytes saved by SI','Tracks min/max values per 1MB storage region in cell RAM, skipping regions with zero I/O.', 'Unsorted scattered data reduces Storage Index pruning efficiency.'],
+    ['N_XRMEM','exa',  'Flash Cache & XRMEM', 'One-Sided RDMA Read',  'Documented',          'Exadata RDMA Memory, Smart Flash Log',    'V$CELL_GLOBAL, cell flash cache',  'DB nodes read hot OLTP blocks directly from Cell RDMA memory bypassing CELLSRV CPU.', 'Sub-100 microsecond single-block reads and Flash Log redo acceleration.'],
+    ['N_HCC',  'exa',  'HCC Compression Units','Columnar 10x-15x CU', 'Documented',          'Hybrid Columnar Compression (CU)',        'DBMS_COMPRESSION',                 'Transposes row batches into multi-block columnar Compression Units for 10x-15x analytic compression.', 'Single-row OLTP UPDATEs lock entire CU and migrate rows into OLTP-compressed blocks.'],
+    ['N_RMAN', 'rec',  'RMAN Channels',       'Backup / Cross-Plat',  'Documented',          'RMAN, Unused Block Compression, SBT/FRA', 'V$RMAN_BACKUP_JOB_DETAILS',        'Block-aware backup engine validating checksums/tail checks and streaming parallel channels.', 'Unthrottled RMAN channels compete with production SAN bandwidth.'],
+    ['N_BCT',  'rec',  'Block Change Track',  'CTWR 32KB Bitmap',     'Documented',          'CTWR, 32KB chunk change bitmap',          'V$BLOCK_CHANGE_TRACKING',          'Tracks modified 32KB chunks in tiny bitmap so Level 1 backups never scan unchanged multi-TB files.', 'Without BCT, incremental backups perform full physical datafile scans.'],
+    ['N_RVWR', 'rec',  'Flashback DB (RVWR)', 'Before-Image Logs',    'Documented',          'RVWR, Flashback Buffer -> FRA Logs',      'V$FLASHBACK_DATABASE_LOG',         'Logs full before-image blocks to FRA Flashback Logs enabling fast FLASHBACK DATABASE to past SCN.', 'FRA exhaustion stalls RVWR and freezes database writes (ORA-19809).'],
+    ['N_GG',   'rec',  'GoldenGate Extract',  'LogMiner / Trail CDC', 'Documented',          'Integrated Extract, LogMiner, Replicat',  'DBA_CAPTURE, V$GOLDENGATE_CAPTURE','Mines redo via LogMiner capture into platform-independent Trail files for zero-downtime CDC.', 'Supplemental Logging increases redo size & disables single-instance IMU private strands!'],
+    ['N_AWR',  'rec',  'AWR / ADDM / Snap',   'MMON Historical Repo', 'Documented',          'MMON, SYSAUX WRH$ tables',                'DBA_HIST_SQLSTAT, DBA_HIST_ACTIVE_SESS_HISTORY','Hourly snapshots of V$SYSSTAT, V$SQL, and 1-in-10 ASH samples enabling historical workload analysis.', 'Primary source for enterprise workload architecture discovery and performance regression baselining.'],
+    ['N_APP',  'rec',  'App Architecture Kit','ERD / Implicit FKs',   'Documented+Observed', 'DBA_CONSTRAINTS, DBA_TRIGGERS, DBA_DEPS', 'FORCE_MATCHING_SIGNATURE',         '5-Phase enterprise discovery: explicit + implicit *_ID FKs, PL/SQL call graphs, triggers, DB links & security.', 'Reveals undocumented business logic, literal SQL storms, and privilege blast radius.'],
+  ];
+
+  const CELL_W = 430, CELL_H = 310, GRID_PAD = 24;
+  const WORLD_W = CELL_W * 4 + GRID_PAD * 2, WORLD_H = CELL_H * 3 + GRID_PAD * 2;
+  const lobeTotals = {}, lobeIdx = {};
+  LOBES.forEach(l => { lobeIdx[l.id] = 0; });
+  RAW_NEURONS.forEach(r => { lobeTotals[r[1]] = (lobeTotals[r[1]] || 0) + 1; });
+
+  const NEURONS = RAW_NEURONS.map(r => {
+    const [id, lobe, label, sub, epi, symbols, xtables, anatomy, pathology] = r;
+    const L = LOBE_MAP[lobe], k = lobeIdx[lobe]++, tot = lobeTotals[lobe];
+    const ang = (k / Math.max(1, tot)) * Math.PI * 2 + lobe.charCodeAt(0) * 0.4;
+    const rad3 = 0.24 + (k % 2) * 0.08;
+    const x3 = L.p3[0] + Math.cos(ang) * rad3;
+    const y3 = L.p3[1] + Math.sin(ang) * rad3 * 0.85;
+    const z3 = L.p3[2] + Math.sin(ang * 1.7 + k) * rad3 * 0.75;
+    const [gx, gy] = L.grid;
+    const colsInBox = tot > 6 ? 3 : 2, rowsInBox = Math.ceil(tot / colsInBox);
+    const col = k % colsInBox, row = Math.floor(k / colsInBox);
+    const x2 = GRID_PAD + gx * CELL_W + 34 + (col + 0.5) * ((CELL_W - 44) / colsInBox);
+    const y2 = GRID_PAD + gy * CELL_H + 60 + (row + 0.5) * ((CELL_H - 72) / rowsInBox);
+    return { id, lobe, label, sub, epi, symbols, xtables, anatomy, pathology, x3, y3, z3, x2, y2, stress: 0 };
+  });
+  const NEURON_MAP = Object.fromEntries(NEURONS.map(n => [n.id, n]));
+
+  const RAW_SYNAPSES = [
+    ['N_HP','N_FSGA','data','shmat() pins SGA in 2MB HugePages'],
+    ['N_HP','N_SCHED','fail','Missing HugePages -> PTE bloat -> kswapd stall'],
+    ['N_SCHED','N_CSSD','fail','CPU starvation misses 30s heartbeat -> fence'],
+    ['N_SCHED','N_LMS','lock','SCHED_RR priority prevents LMS congestion'],
+    ['N_IC','N_CSSD','lock','Private network heartbeats (1s)'],
+    ['N_IC','N_LMS','data','UDP/RDS/HAIP Cache Fusion block shipping'],
+    ['N_IC','N_LMON','lock','GES enqueue & membership messages'],
+    ['N_AIO','N_SAN','data','O_DIRECT io_submit/io_getevents to SAN LUNs'],
+    ['N_SAN','N_ASM','data','Physical WWN/ALUA LUNs backing ASM Diskgroups'],
+    ['N_SAN','N_PST','data','AU 0 Block 0 Disk Header & PST quorum blocks'],
+    ['N_SAN','N_CSSD','lock','Voting File disk heartbeats (200s)'],
+    ['N_TCP','N_OPI','data','SQL*Net TTC wire RPCs (Parse/Exec/Fetch)'],
+    ['N_TCP','N_FW','lock','Client IP/OS-user/program to SQL Firewall'],
+    ['N_OHASD','N_CSSD','lock','Spawns & monitors ocssd + cssdmonitor'],
+    ['N_OHASD','N_ASM','data','GPnP XML locates ASM spfile & disks'],
+    ['N_CSSD','N_CRSD','lock','Quorum gates upper CRSD stack'],
+    ['N_CSSD','N_LMON','fail','Node eviction triggers GRD Reconfiguration'],
+    ['N_CRSD','N_TCP','data','SCAN/VIP routes client services to nodes'],
+    ['N_PST','N_ASM','data','f1b1locn -> File #1 Directory & File #3 ACD'],
+    ['N_ASM','N_AIO','data','Translates File#+Extent# -> Disk# + AU#'],
+    ['N_ASM','N_BLK','data','Coarse 1 AU stripes store 8KB blocks'],
+    ['N_ASM','N_LGWR','wal','Fine 128KB striping accelerates redo writes'],
+    ['N_CBC','N_LMS','data','kcl* requests missing/XCUR block via Fusion'],
+    ['N_LMS','N_GRD','lock','Consults X$KJBR master for mode & holder'],
+    ['N_GRD','N_KGH','data','GRD hash buckets allocated in Shared Pool'],
+    ['N_LMS','N_CBC','data','Ships XCUR/SCUR/CR & marks Past Image (STATE=8)'],
+    ['N_LMS','N_LGWR','wal','WAL: must flush local redo before shipping PI'],
+    ['N_LMON','N_GRD','fail','Freeze->Remaster->Thaw GRD on node leave'],
+    ['N_LMON','N_ENQ','lock','LMD0 coordinates global TX/TM/SQ enqueues'],
+    ['N_LMON','N_KGL','lock','LCK0 broadcasts DDL/Library Cache invalidations'],
+    ['N_DRM','N_GRD','lock','Migrates hot object mastership to dominant node'],
+    ['N_LMON','N_SMON','fail','Dead node redo handoff to surviving SMON'],
+    ['N_FSGA','N_KGH','data','Root heap descriptors for Shared Pool subpools'],
+    ['N_FSGA','N_CBC','data','Root pointers to Buffer Cache & Working Sets'],
+    ['N_FSGA','N_SCN','data','Hosts live kcsgscn_ global SCN C struct'],
+    ['N_FSGA','N_KQF','data','X$KSMFSV exposes 64-bit Fixed SGA addresses'],
+    ['N_KGH','N_KGL','data','kghalo allocates KGLH0/SQLA cursor chunks'],
+    ['N_KGH','N_LOGBUF','data','Hosts single-instance IMU private redo strands'],
+    ['N_KGH','N_LATCH','fail','Subpool fracture -> shared pool latch / ORA-04031'],
+    ['N_KGL','N_MUTEX','lock','kgx* atomic mutexes guard cursor hash chains'],
+    ['N_CBC','N_LATCH','lock','cache buffers chains child latches guard buckets'],
+    ['N_CBC','N_BPIN','lock','Buffer pin protects X$BH while CBC latch drops'],
+    ['N_CBC','N_CKPTQ','wal','kcbchg1 links dirty buffer onto CKPTQ by Low RBA'],
+    ['N_CBC','N_AIO','data','kcbzib issues physical read on cache miss'],
+    ['N_CBC','N_BLK','data','Caches 8KB data/index/undo frames in RAM'],
+    ['N_CKPTQ','N_DBWN','wal','DBWn drains oldest Low-RBA dirty buffers'],
+    ['N_LOGBUF','N_LGWR','wal','LGWR drains public redo strands sequentially'],
+    ['N_VEC','N_QER','data','Serves SIMD HNSW vector & columnar IMCU scans'],
+    ['N_PGA','N_AIO','data','Direct Path Read & TEMP 1-pass/multi-pass spills'],
+    ['N_MUTEX','N_WAIT','fail','cursor: pin S wait on X / library cache: mutex X'],
+    ['N_LATCH','N_WAIT','fail','latch: cache buffers chains / shared pool sleeps'],
+    ['N_BPIN','N_WAIT','fail','buffer busy waits / read by other session'],
+    ['N_ENQ','N_WAIT','fail','enq: TX - row lock / TM unindexed FK / SQ / HW'],
+    ['N_ENQ','N_BLK','lock','Zero-SGA row lock stored as 1B ITL index in block'],
+    ['N_SO','N_ENQ','lock','Tracks held TX/TM enqueue locks per session'],
+    ['N_SO','N_BPIN','lock','Tracks active buffer pins per process'],
+    ['N_SO','N_KGL','lock','Tracks open cursor locks & pins (X$KGLLK)'],
+    ['N_PMON','N_SO','lock','CLMN/CLnn walks dead State Object tree cleanly'],
+    ['N_PMON','N_CRSD','data','LREG registers PDB/DB services with listeners'],
+    ['N_WAIT','N_KQF','data','Lockless 1s X$KSUSE sampling populates X$ASH'],
+    ['N_WAIT','N_AWR','data','MMNL persists 1-in-10 ASH samples into SYSAUX AWR'],
+    ['N_BLK','N_UNDO','data','ITL UBA pointer chains to Undo before-images'],
+    ['N_BLK','N_ASSM','data','Block fullness updates L1/L2 ASSM bitmaps'],
+    ['N_ASSM','N_ENQ','lock','HWM extension acquires HW enqueue'],
+    ['N_BTREE','N_BLK','data','Leaf/branch blocks & ROWID pointers to heap'],
+    ['N_BTREE','N_LMS','fail','90-10 ascending splits drive RAC right-hand pings'],
+    ['N_UNDO','N_CBC','data','ktuap rolls cloned CR buffer (STATE=3) backward'],
+    ['N_UNDO','N_REDO','wal','Undo (5.1) & Delayed Cleanout (4.1) generate redo'],
+    ['N_REDO','N_LOGBUF','wal','kcrfw_copy_cv writes paired change vectors (WAL)'],
+    ['N_REDO','N_SCN','wal','Stamps every redo record & commit (5.4) with SCN'],
+    ['N_LGWR','N_AIO','wal','Sequential O_DIRECT log file parallel write'],
+    ['N_LGWR','N_WAIT','fail','Slow redo write stalls foregrounds on log file sync'],
+    ['N_LGWR','N_ENQ','fail','Slow commits extend TX lock hold chains'],
+    ['N_DBWN','N_AIO','wal','Batched async dirty block flushes to datafiles'],
+    ['N_DBWN','N_SCN','wal','CKPT stamps Checkpoint RBA/SCN in controlfile'],
+    ['N_SMON','N_REDO','wal','Phase 1 replays redo Checkpoint RBA -> EoR'],
+    ['N_SMON','N_UNDO','wal','Phase 2 rolls back uncommitted transactions'],
+    ['N_PDB','N_KGL','lock','Tags every cursor & dictionary handle with CON_ID'],
+    ['N_PDB','N_UNDO','data','Local Undo per PDB enables hot clones/relocate'],
+    ['N_PDB','N_KQF','data','Kernel isolates X$/V$ queries by session CON_ID'],
+    ['N_LFR','N_ENQ','lock','RESERVABLE delta journal bypasses hot-row TX lock'],
+    ['N_LFR','N_BLK','data','Reconciles journal deltas & JSON Duality ETAGs'],
+    ['N_ONNX','N_VEC','data','In-DB ONNX embeddings feed HNSW/IVF Vector Pool'],
+    ['N_ONNX','N_REDO','wal','26ai True Cache stays synced via continuous redo'],
+    ['N_FW','N_OPI','lock','Blocks disallowed SQL grammar before parse/exec'],
+    ['N_OPI','N_CBO','data','opiprs invokes kksfbc cursor check & CBO parse'],
+    ['N_OPI','N_QER','data','opiexe/opifch2 drives Volcano fetch iterator loop'],
+    ['N_OPI','N_PLSQL','data','Invokes pfrrun PL/SQL M-code VM'],
+    ['N_CBO','N_KGL','data','Pins existing cursor or spawns child cursor'],
+    ['N_CBO','N_KGH','fail','Literal hard-parse storms fragment Shared Pool'],
+    ['N_CBO','N_QER','data','Emits row-source plan + Adaptive Plan collectors'],
+    ['N_QER','N_CBC','data','qertbFetch/qerixFetch invoke kcbgtcr / kcbgcur'],
+    ['N_QER','N_PGA','data','qerhjFetch/qersoFetch allocate hash/sort workareas'],
+    ['N_QER','N_BTREE','data','Index probe resolves predicate keys -> ROWID'],
+    ['N_QER','N_REDO','wal','DML row sources trigger paired undo+redo vectors'],
+    ['N_PLSQL','N_OPI','data','Recursive SQL & hidden triggers re-enter OPI'],
+    ['N_PLSQL','N_SCN','lock','Remote DB-Link queries sync max(local, remote) SCN'],
+    ['N_KQF','N_QER','data','Fixed-table scans read SGA C structs with zero I/O'],
+    ['N_LGWR','N_TT','wal','SYNC AFFIRM couples Primary LGWR commit to TTnn'],
+    ['N_LOGBUF','N_TT','wal','TTnn reads redo directly from Primary Redo Buffer'],
+    ['N_TT','N_RFS','wal','Ships redo over WAN to Standby RFS -> SRLs'],
+    ['N_TT','N_LGWR','fail','SYNC WAN latency spike stalls Primary log file sync'],
+    ['N_RFS','N_MRP','wal','Standby Redo Logs feed MRP0/PR0n Real-Time Apply'],
+    ['N_MRP','N_BLK','wal','Applies Primary redo vectors to Standby blocks'],
+    ['N_FSFO','N_TT','lock','Third-site Observer monitors Primary/Standby quorum'],
+    ['N_BLK','N_ABR','fail','ORA-01578 corrupt block triggers Auto Block Repair'],
+    ['N_ABR','N_MRP','data','Fetches clean block image transparently from ADG'],
+    ['N_QER','N_IDB','data','Direct Path Read pushes predicates & Bloom via iDB'],
+    ['N_CBC','N_XRMEM','data','One-sided RDMA read bypasses CELLSRV CPU (<100us)'],
+    ['N_IDB','N_CELL','data','RoCE RDMA offloads Smart Scan to Storage Cell CPUs'],
+    ['N_CELL','N_STIDX','data','1MB Storage Index min/max prunes regions (0 I/O)'],
+    ['N_CELL','N_HCC','data','Decompresses columnar HCC Compression Units in cell'],
+    ['N_CELL','N_XRMEM','data','Serves hot extents from Smart Flash Cache / XRMEM'],
+    ['N_LGWR','N_XRMEM','wal','Smart Flash Log accelerates redo parallel writes'],
+    ['N_HCC','N_BLK','fail','Single-row OLTP UPDATE locks CU & migrates row out'],
+    ['N_BLK','N_BCT','wal','Block change flips bit in CTWR 32KB BCT bitmap'],
+    ['N_BCT','N_RMAN','data','RMAN Level 1 reads only changed chunks from BCT'],
+    ['N_RMAN','N_AIO','data','Streams parallel block-verified backup channels'],
+    ['N_CBC','N_RVWR','wal','Pre-change full block images logged to Flashback'],
+    ['N_RVWR','N_AIO','wal','Writes Flashback Logs to FRA for FLASHBACK DB'],
+    ['N_REDO','N_GG','wal','GoldenGate Integrated Extract captures redo'],
+    ['N_GG','N_LOGBUF','fail','Supplemental Logging disables single-instance IMU'],
+    ['N_AWR','N_APP','data','Historical ASH/SQLSTAT drives workload discovery'],
+    ['N_KQF','N_APP','data','Dictionary + X$ + FORCE_MATCHING_SIGNATURE map apps'],
+    ['N_PLSQL','N_APP','data','Triggers, Jobs, DB Links & Deps expose hidden logic'],
+  ];
+  const SYNAPSES = RAW_SYNAPSES.map(([s, t, type, label], idx) => ({ s, t, type, label, idx }));
+  const incomingMap = {}, outgoingMap = {};
+  NEURONS.forEach(n => { incomingMap[n.id] = []; outgoingMap[n.id] = []; });
+  SYNAPSES.forEach(e => { outgoingMap[e.s].push(e); incomingMap[e.t].push(e); });
+
+  const PATHWAYS = [
+    { id:'free', name:'Inspect Mode', kind:'explore', summary:'Connected 3D neural mesh + bright focused spotlight on the selected neuron.' },
+    { id:'oltp', name:'1. UPDATE+COMMIT', kind:'normal', summary:'Zero-to-silicon OLTP transaction from TCP socket to SAN redo ack.',
+      steps:[
+        { from:'N_TCP',to:'N_OPI',title:'TCP -> OPI RPC',detail:'nsbasic_brc -> ttcdrv -> opiexe unmarshals UPDATE & binds.' },
+        { from:'N_OPI',to:'N_CBO',title:'kksfbc Cursor Match',detail:'Hashes SQL text to SQL_ID and checks shareable child cursor.' },
+        { from:'N_CBO',to:'N_KGL',title:'Atomic Mutex Pin',detail:'kglget pins X$KGLOB cursor via kgxSharedExamine (zero latch).' },
+        { from:'N_OPI',to:'N_QER',title:'Volcano Index Probe',detail:'qerupFetch -> qerixFetch descends B-tree to locate ROWID.' },
+        { from:'N_QER',to:'N_CBC',title:'kcbgcur Buffer Get',detail:'Hashes (TS#, DBA) to CBC bucket; pins X$BH buffer header.' },
+        { from:'N_ENQ',to:'N_BLK',title:'Zero-SGA ITL Row Lock',detail:'Claims ITL slot & stamps 1B lock byte inside row header.' },
+        { from:'N_UNDO',to:'N_REDO',title:'Paired WAL Vectors',detail:'Generates OpCode 5.1 Undo + OpCode 11.5 Data change vectors.' },
+        { from:'N_REDO',to:'N_LOGBUF',title:'Copy to Redo Strand',detail:'kcrfw_copy_cv writes strand; kcbchg1 mutates buffer & links CKPTQ.' },
+        { from:'N_LOGBUF',to:'N_LGWR',title:'COMMIT -> Group Commit',detail:'OpCode 5.4 commit; releases TX lock; waits on log file sync.' },
+        { from:'N_LGWR',to:'N_AIO',title:'O_DIRECT Redo Flush',detail:'LGWR/LGnn batches commits into one io_submit -> wakes client!' },
+      ]
+    },
+    { id:'mvcc', name:'2. MVCC CR+Cleanout', kind:'normal', summary:'Pure SELECT rolls cloned buffers back in time via Undo UBA chains — and still generates redo on Delayed Cleanout.',
+      steps:[
+        { from:'N_OPI',to:'N_QER',title:'Snapshot SCN Captured',detail:'Query locks its Snapshot SCN from Global SCN Clock (kcsgscn_).' },
+        { from:'N_QER',to:'N_CBC',title:'kcbgtcr Detects Dirty Blk',detail:'Block SCN > query SCN or open ITL detected in Buffer Cache.' },
+        { from:'N_CBC',to:'N_BLK',title:'Read ITL UBA Pointer',detail:'Extracts Undo Block Address (File#.Blk#.Seq#) from ktbbh.' },
+        { from:'N_BLK',to:'N_UNDO',title:'Walk Undo Chain',detail:'Fetches Undo blocks; overwritten chain raises ORA-01555!' },
+        { from:'N_UNDO',to:'N_CBC',title:'Clone & Roll Back (ktuap)',detail:'Allocates CR clone (STATE=3) and applies before-images.' },
+        { from:'N_UNDO',to:'N_REDO',title:'Delayed Cleanout (4.1)',detail:'Already-committed ITL cleaned in-place -> SELECT generates redo!' },
+      ]
+    },
+    { id:'rac3', name:'3. RAC 3-Way Fusion', kind:'normal', summary:'Shipping a dirty XCUR block across 3 RAC nodes via Past Images (STATE=8) with zero datafile disk writes.',
+      steps:[
+        { from:'N_QER',to:'N_CBC',title:'Node 1 Needs XCUR',detail:'Shadow process calls kcbgcur for block not cached locally.' },
+        { from:'N_CBC',to:'N_LMS',title:'kcl* GCS Request',detail:'Sends gc current request over interconnect to Master (Node 2).' },
+        { from:'N_LMS',to:'N_GRD',title:'Node 2 X$KJBR Lookup',detail:'Master sees Node 3 holds dirty XCUR and forwards request.' },
+        { from:'N_IC',to:'N_LMS',title:'Forward to Holder Node 3',detail:'Packet hits Node 3 real-time SCHED_RR LMSn process.' },
+        { from:'N_LMS',to:'N_LGWR',title:'Node 3 WAL Redo Flush',detail:'Node 3 flushes local redo only — skips DBWn datafile write!' },
+        { from:'N_LMS',to:'N_CBC',title:'Past Image + Direct Ship',detail:'Node 3 marks PI (STATE=8) and ships dirty 8KB block to Node 1.' },
+      ]
+    },
+    { id:'dg_sync', name:'4. DG SYNC + ABR', kind:'normal', summary:'Zero-Data-Loss Active Data Guard + Automatic ORA-01578 Block Repair.',
+      steps:[
+        { from:'N_LGWR',to:'N_TT',title:'Primary LGWR -> TTnn',detail:'In SYNC AFFIRM mode, LGWR passes redo directly to TTnn transport.' },
+        { from:'N_TT',to:'N_RFS',title:'WAN Ship -> Standby RFS',detail:'Standby RFS persists redo to Standby Redo Log (SRL) & acks Primary.' },
+        { from:'N_RFS',to:'N_MRP',title:'Real-Time Apply (MRP0)',detail:'MRP0 + PR0n parallel slaves apply redo continuously while ADG serves reads.' },
+        { from:'N_MRP',to:'N_BLK',title:'Standby Blocks Updated',detail:'Standby datafiles mirror Primary transactionally in real time.' },
+        { from:'N_BLK',to:'N_ABR',title:'Primary Hits ORA-01578',detail:'If Primary reads a fractured/corrupt block, ABMR intercepts the error.' },
+        { from:'N_ABR',to:'N_MRP',title:'Automatic Block Repair!',detail:'ABMR pulls a clean block from ADG Standby and self-heals Primary silently!' },
+      ]
+    },
+    { id:'exa', name:'5. Exadata Smart Scan', kind:'normal', summary:'Predicate offload via iDB/RoCE -> CELLSRV -> 1MB Storage Indexes -> XRMEM RDMA.',
+      steps:[
+        { from:'N_QER',to:'N_IDB',title:'Direct Path -> iDB Offload',detail:'Direct Path Read pushes WHERE predicates & column list via iDB.' },
+        { from:'N_IDB',to:'N_CELL',title:'CELLSRV Executes Scan',detail:'Storage cell CPUs filter rows locally instead of shipping 8KB blocks.' },
+        { from:'N_CELL',to:'N_STIDX',title:'1MB Storage Index Prune',detail:'In-memory min/max maps skip entire non-matching 1MB regions (0 I/O).' },
+        { from:'N_CELL',to:'N_HCC',title:'HCC Columnar Decompress',detail:'Reads only requested columns from 10x–15x compressed HCC CUs.' },
+        { from:'N_CBC',to:'N_XRMEM',title:'OLTP One-Sided RDMA',detail:'Hot OLTP reads pull directly from Cell XRMEM bypassing CELLSRV CPU!' },
+      ]
+    },
+    { id:'fail_hp', name:'6. No HugePages->Evict', kind:'failure', summary:'Missing Linux HugePages -> 4KB PTE bloat -> swap -> CSSD reboot fence -> SMON Recovery.',
+      steps:[
+        { from:'N_HP',to:'N_SCHED',title:'4KB PTE Bloat -> Swap',detail:'1000+ sessions duplicate millions of 4KB PTEs -> kswapd pegs CPU.' },
+        { from:'N_SCHED',to:'N_CSSD',title:'ocssd Misses Heartbeat',detail:'OS freeze stalls ocssd past 30s misscount or cssdmonitor poll.' },
+        { from:'N_CSSD',to:'N_LMON',title:'Hard Node Fence Reboot!',detail:'cssdmonitor reboots node immediately; LMON detects departure.' },
+        { from:'N_LMON',to:'N_GRD',title:'GRD Reconfig Freeze',detail:'Surviving nodes pause for Freeze->Validate->Remaster->Thaw.' },
+        { from:'N_LMON',to:'N_SMON',title:'SMON Recovery Handoff',detail:'Surviving SMON claims dead node online redo thread.' },
+        { from:'N_SMON',to:'N_REDO',title:'Phase 1 Roll Forward',detail:'Replays redo from Checkpoint RBA to EoR using Past Images.' },
+        { from:'N_SMON',to:'N_UNDO',title:'Phase 2 Undo Rollback',detail:'Opens DB; rolls back uncommitted dead transactions lazily.' },
+      ]
+    },
+    { id:'fail_redo', name:'7. Redo/SYNC->Hang', kind:'failure', summary:'SAN redo latency or Data Guard SYNC WAN blip stalls LGWR -> TX locks -> RAC LMSn gridlock!',
+      steps:[
+        { from:'N_TT',to:'N_LGWR',title:'SYNC WAN / SAN Spike',detail:'Standby SYNC ack latency or SAN redo LUN w_await jumps to 25+ ms.' },
+        { from:'N_LGWR',to:'N_AIO',title:'log file parallel write',detail:'LGWR blocks waiting for sequential O_DIRECT / SYNC ack.' },
+        { from:'N_LGWR',to:'N_WAIT',title:'log file sync Flood',detail:'Hundreds of OLTP committing sessions pile up on log file sync.' },
+        { from:'N_LGWR',to:'N_ENQ',title:'TX Row-Lock Snowball',detail:'Slow commits hold ITL row locks 20x longer -> enq: TX chains explode.' },
+        { from:'N_LMS',to:'N_LGWR',title:'RAC Fusion Stalls Too!',detail:'LMSn cannot ship dirty Past Images without redo flush -> gc busy cluster-wide!' },
+      ]
+    },
+    { id:'ai26', name:'8. 26ai ONNX+LFR', kind:'modern', summary:'Oracle 26ai modern pipeline: Kernel SQL Firewall -> In-DB ONNX -> HNSW Vector Pool -> Lock-Free Reservations.',
+      steps:[
+        { from:'N_TCP',to:'N_FW',title:'Kernel SQL Firewall',detail:'Validates SQL grammar, IP, OS user & program allowlist before parse.' },
+        { from:'N_FW',to:'N_OPI',title:'Verified SQL Enters OPI',detail:'Tagged with mandatory PDB CON_ID isolation.' },
+        { from:'N_ONNX',to:'N_VEC',title:'In-DB ONNX -> HNSW Pool',detail:'VECTOR_EMBEDDING() runs locally inside DB; searches VECTOR_MEMORY_SIZE HNSW.' },
+        { from:'N_VEC',to:'N_QER',title:'Hybrid Vector+SQL Plan',detail:'Combines SIMD semantic top-K with relational predicates in one ACID query.' },
+        { from:'N_LFR',to:'N_ENQ',title:'Lock-Free Reservation',detail:'RESERVABLE delta journal eliminates hot-row TX row-lock serialization!' },
+        { from:'N_ONNX',to:'N_REDO',title:'True Cache Live Sync',detail:'Diskless True Cache stays transactionally fresh via continuous redo apply.' },
+      ]
+    },
+  ];
+
+  function findShortestPath(startId, endId) {
+    if (startId === endId) return { directed: true, edges: [], nodes: [startId] };
+    const bfs = (adjFn) => {
+      const q = [startId], prev = { [startId]: null };
+      while (q.length) {
+        const cur = q.shift();
+        for (const it of adjFn(cur)) {
+          if (!(it.next in prev)) {
+            prev[it.next] = { from: cur, edge: it.edge, reversed: it.reversed };
+            if (it.next === endId) {
+              const edges = [], nodes = [endId]; let p = endId;
+              while (prev[p]) { edges.unshift({ edge: prev[p].edge, from: prev[p].from, to: p, reversed: prev[p].reversed }); p = prev[p].from; nodes.unshift(p); }
+              return { nodes, edges };
+            }
+            q.push(it.next);
+          }
+        }
+      }
+      return null;
+    };
+    const fwd = bfs(u => outgoingMap[u].map(e => ({ next: e.t, edge: e, reversed: false })));
+    if (fwd) return { directed: true, ...fwd };
+    const und = bfs(u => [...outgoingMap[u].map(e => ({ next: e.t, edge: e, reversed: false })), ...incomingMap[u].map(e => ({ next: e.s, edge: e, reversed: true }))]);
+    return und ? { directed: false, ...und } : { directed: false, nodes: [startId, endId], edges: [] };
+  }
+
+  const state = {
+    viewMode: 'circuit', engineVer: '26ai', selectedId: 'N_CBC', hoveredId: null,
+    traceFrom: 'N_HP', traceTo: 'N_SMON', traceResult: null,
+    activePathwayId: 'free', activeLobeId: 'all', showAllWires: false,
+    sideTab: 'neuron', simStep: 0, simPlaying: true, simProgress: 0,
+    rotY: -0.35, rotX: 0.22, autoSpin: true, zoom3D: 1.0,
+    camX: 0, camY: 0, zoom2D: 0.65,
+    dragging: false, lastX: 0, lastY: 0, moved: false, circuitBoxes: [],
+    chaos: { sgaGb: 128, sessions: 400, hugePages: true, redoAwaitMs: 0.6, literalPct: 5, icLossPct: 0, dgSyncMs: 0.5, hotRowContention: 15 },
+  };
+  state.traceResult = findShortestPath(state.traceFrom, state.traceTo);
+
+  function computeChaosPhysics() {
+    const c = state.chaos, is26 = state.engineVer === '26ai';
+    const pteGb = c.hugePages ? (c.sgaGb * 2 * c.sessions) / (512 * 1024) : (c.sgaGb * 2 * c.sessions) / 1024;
+    const memP = Math.min(1, Math.max(0, (pteGb - 24) / 120)), swapCrisis = pteGb > 90;
+    const lfsMs = +(c.redoAwaitMs * 1.35 + c.dgSyncMs * 1.15 + (c.sessions / 1200) * 1.2).toFixed(1);
+    const lgwrS = Math.min(1, Math.max(0, (lfsMs - 4) / 22));
+    const parseS = Math.min(1, Math.max(0, (c.literalPct - 18) / 55));
+    const gcMs = +(0.35 + c.icLossPct * 18 + lgwrS * 9.5 + memP * 6).toFixed(1);
+    const racS = Math.min(1, Math.max(0, (gcMs - 2) / 18));
+    const rawTx = (c.hotRowContention / 100) * (1 + lgwrS * 1.4);
+    const txS = Math.min(1, is26 ? rawTx * 0.22 : rawTx);
+    const aas = Math.round(3 + (c.sessions / 160) + memP * 38 + lgwrS * 42 + parseS * 35 + racS * 28 + txS * 30);
+
+    NEURONS.forEach(n => { n.stress = 0; });
+    const s = (id, v) => { if (NEURON_MAP[id]) NEURON_MAP[id].stress = Math.max(NEURON_MAP[id].stress, Math.min(1, v)); };
+    s('N_HP', memP); s('N_SCHED', Math.max(memP*1.1, aas>32?(aas-32)/40:0)); s('N_CSSD', swapCrisis?1:memP*0.7);
+    if (swapCrisis) { s('N_LMON',0.95); s('N_GRD',0.9); s('N_SMON',0.95); }
+    s('N_SAN', Math.min(1, c.redoAwaitMs/25)); s('N_AIO', lgwrS*0.9); s('N_TT', Math.min(1, c.dgSyncMs/20));
+    s('N_LGWR', lgwrS); s('N_LOGBUF', lgwrS*0.8); s('N_LMS', Math.max(racS, lgwrS*0.85)); s('N_IC', Math.min(1, c.icLossPct/2.5));
+    s('N_CBO', parseS); s('N_KGH', parseS*1.1); s('N_KGL', parseS*0.95); s('N_MUTEX', parseS*1.05); s('N_LATCH', Math.max(parseS, txS*0.5));
+    s('N_ENQ', txS); s('N_BLK', Math.max(txS, lgwrS*0.5)); s('N_WAIT', Math.max(memP, lgwrS, parseS, racS, txS));
+
+    const alerts = [];
+    if (swapCrisis) alerts.push({ code:'CSSD FENCE RISK!', msg:`PageTables = ${pteGb.toFixed(0)} GB -> Turn HugePages ON!` });
+    if (c.literalPct >= 68) alerts.push({ code:'ORA-04031 + mutex X', msg:`${c.literalPct}% literal SQL fractured KGH subpools.` });
+    if (c.dgSyncMs >= 10) alerts.push({ code:'DG SYNC -> Primary Stall', msg:`${c.dgSyncMs}ms WAN ack stalls Primary LGWR.` });
+    if (c.redoAwaitMs >= 8) alerts.push({ code:'log file sync -> TX/GC', msg:`Redo LUN w_await=${c.redoAwaitMs}ms chokes cluster.` });
+    if (c.icLossPct >= 0.5) alerts.push({ code:'gc block lost (500ms)', msg:`${c.icLossPct}% UDP loss -> check MTU 9000 & rmem_max.` });
+
+    document.getElementById('hudPte').textContent = pteGb.toFixed(1) + ' GB';
+    document.getElementById('hudLfs').textContent = lfsMs + ' ms';
+    document.getElementById('hudAas').textContent = `${aas} / 32`;
+    document.getElementById('hudGc').textContent  = gcMs + ' ms';
+    const maxS = Math.max(memP, lgwrS, parseS, racS, txS);
+    const pill = document.getElementById('hudStatusPill');
+    pill.textContent = maxS>=0.75?'CRITICAL':maxS>=0.38?'DEGRADED':'HEALTHY';
+    pill.style.borderColor = maxS>=0.75?'var(--error)':maxS>=0.38?'var(--warning)':'var(--success)';
+    pill.style.color = maxS>=0.75?'var(--error)':maxS>=0.38?'var(--warning)':'var(--success)';
+    document.getElementById('hudAlerts').innerHTML = alerts.slice(0,3).map(a=>`<div class="card card-err" style="padding:6px"><strong style="color:var(--error)">${a.code}</strong><div>${a.msg}</div></div>`).join('');
+    return { pteGb, lfsMs, gcMs, aas, alerts };
+  }
+
+  let palette = {};
+  function readTheme() {
+    const cs = getComputedStyle(document.body);
+    const g = (v, fb) => (cs.getPropertyValue(v) || '').trim() || fb;
+    palette = {
+      bg: g('--bg','#090e1a'), card: g('--card','#121a2d'), border: g('--border','#25334d'),
+      fg: g('--fg','#e2e8f0'), muted: g('--muted','#94a3b8'), primary: g('--primary','#3b82f6'),
+      success: g('--success','#10b981'), warning: g('--warning','#f59e0b'), error: g('--error','#ef4444'), lobes: {}
+    };
+    LOBES.forEach(l => { palette.lobes[l.id] = g(l.token, '#38bdf8'); });
+    palette.edge = { data: g('--chart-1','#38bdf8'), lock: g('--warning','#f59e0b'), wal: g('--success','#10b981'), fail: g('--error','#ef4444') };
+    document.getElementById('legData').style.background = palette.edge.data;
+    document.getElementById('legLock').style.background = palette.edge.lock;
+    document.getElementById('legWal').style.background  = palette.edge.wal;
+    document.getElementById('legFail').style.background = palette.edge.fail;
+  }
+
+  const canvas = document.getElementById('brainCanvas'), ctx = canvas.getContext('2d');
+  let cw = 800, ch = 600, dpr = 1;
+  function resizeCanvas() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    cw = Math.max(320, r.width); ch = Math.max(320, r.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+    fit2D();
+  }
+  function fit2D() {
+    state.zoom2D = Math.max(0.32, Math.min(1.0, Math.min((cw - 32)/WORLD_W, (ch - 32)/WORLD_H)));
+    state.camX = (cw - WORLD_W * state.zoom2D) / 2; state.camY = (ch - WORLD_H * state.zoom2D) / 2;
+    updZoom();
+  }
+  function updZoom() { document.getElementById('zoomLabel').textContent = Math.round((state.viewMode==='2d'?state.zoom2D:state.zoom3D)*100) + '%'; }
+
+  function rrect(x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h); ctx.lineTo(x+r,y+h);
+    ctx.quadraticCurveTo(x,y+h,x,y+h-r); ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+  }
+  function drawPill(text, x, y, bCol) {
+    ctx.save(); ctx.font = '600 12px system-ui, sans-serif';
+    const t = text.length > 34 ? text.slice(0, 33) + '…' : text;
+    const pw = ctx.measureText(t).width + 12, ph = 20;
+    ctx.globalAlpha = 0.94; ctx.fillStyle = palette.card; ctx.strokeStyle = bCol; ctx.lineWidth = 1.2;
+    rrect(x - pw/2, y - ph/2, pw, ph, 6); ctx.fill(); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.fillStyle = palette.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(t, x, y + 0.5); ctx.restore();
+  }
+  function drawArrow(x, y, ang, col, sz = 8) {
+    ctx.save(); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.lineTo(x - sz*Math.cos(ang - 0.42), y - sz*Math.sin(ang - 0.42));
+    ctx.lineTo(x - sz*Math.cos(ang + 0.42), y - sz*Math.sin(ang + 0.42));
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+
+  function drawFocusCircuit(now) {
+    const center = NEURON_MAP[state.selectedId] || NEURONS[0];
+    const inc = incomingMap[center.id], out = outgoingMap[center.id];
+    state.circuitBoxes = [];
+    const padX = Math.max(18, cw * 0.03), topY = 58, botY = ch - 56, availH = Math.max(220, botY - topY);
+    const sideW = Math.min(220, Math.max(150, cw * 0.21)), ctrW = Math.min(250, Math.max(175, cw * 0.23));
+    const leftX = padX, rightX = cw - padX - sideW, ctrX = (cw - ctrW)/2, ctrH = 112, ctrY = topY + (availH - ctrH)/2;
+    const pulseT = (now * 0.00055) % 1;
+
+    ctx.save(); ctx.font = '700 12px system-ui, sans-serif'; ctx.fillStyle = palette.muted;
+    ctx.textAlign = 'left'; ctx.fillText(`TRIGGERED BY (${inc.length} INCOMING)`, leftX, topY - 12);
+    ctx.textAlign = 'center'; ctx.fillText('SELECTED ORACLE NEURON', ctrX + ctrW/2, topY - 12);
+    ctx.textAlign = 'right'; ctx.fillText(`FIRES / IMPACTS (${out.length} OUTGOING)`, rightX + sideW, topY - 12);
+    ctx.restore();
+
+    function drawCard(n, x, y, w, h, isCtr) {
+      const col = palette.lobes[n.lobe], hov = state.hoveredId === n.id;
+      ctx.save(); ctx.fillStyle = palette.card; ctx.strokeStyle = isCtr || hov ? col : palette.border;
+      ctx.lineWidth = isCtr ? 3 : (hov ? 2.4 : 1.4); rrect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col; rrect(x+1, y+1, 5, h-2, 3); ctx.fill();
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = palette.fg;
+      ctx.font = `${isCtr?'700 14px':'700 12px'} system-ui, sans-serif`; ctx.fillText(n.label, x+13, y+(isCtr?14:9), w-22);
+      ctx.fillStyle = palette.muted; ctx.font = '500 12px ui-monospace, monospace'; ctx.fillText(n.sub, x+13, y+(isCtr?36:27), w-22);
+      ctx.fillStyle = col; ctx.font = '600 12px system-ui, sans-serif'; ctx.fillText(LOBE_MAP[n.lobe].short, x+13, y+(isCtr?58:45), w-22);
+      if (isCtr) { ctx.fillStyle = palette.muted; ctx.font = '500 12px system-ui, sans-serif'; ctx.fillText(`${inc.length} inputs · ${out.length} outputs`, x+13, y+80, w-22); }
+      ctx.restore();
+      state.circuitBoxes.push({ id: n.id, x, y, w, h });
+    }
+
+    const inSlotH = inc.length ? Math.min(68, (availH - (inc.length-1)*10)/inc.length) : 64;
+    const inStartY = topY + (availH - (inc.length*inSlotH + Math.max(0, inc.length-1)*10))/2;
+    inc.forEach((e, i) => {
+      const src = NEURON_MAP[e.s], y = inStartY + i*(inSlotH+10);
+      const sx = leftX + sideW, sy = y + inSlotH/2, tx = ctrX, ty = ctrY + ((i+0.5)/Math.max(1,inc.length))*ctrH;
+      const col = palette.edge[e.type], mx = (sx+tx)/2;
+      ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = state.hoveredId===src.id ? 3.2 : 2.1;
+      ctx.beginPath(); ctx.moveTo(sx,sy); ctx.bezierCurveTo(mx,sy,mx,ty,tx-6,ty); ctx.stroke();
+      drawArrow(tx-2, ty, 0, col, 8);
+      const t = (pulseT+i*0.19)%1, u = 1-t;
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(u*u*u*sx+3*u*u*t*mx+3*u*t*t*mx+t*t*t*tx, u*u*u*sy+3*u*u*t*sy+3*u*t*t*ty+t*t*t*ty, 4.5, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+      drawPill(e.label, sx+(tx-sx)*0.48, sy+(ty-sy)*0.48, col);
+      drawCard(src, leftX, y, sideW, Math.max(46, inSlotH), false);
+    });
+
+    const outSlotH = out.length ? Math.min(68, (availH - (out.length-1)*10)/out.length) : 64;
+    const outStartY = topY + (availH - (out.length*outSlotH + Math.max(0, out.length-1)*10))/2;
+    out.forEach((e, i) => {
+      const dst = NEURON_MAP[e.t], y = outStartY + i*(outSlotH+10);
+      const sx = ctrX + ctrW, sy = ctrY + ((i+0.5)/Math.max(1,out.length))*ctrH, tx = rightX, ty = y + outSlotH/2;
+      const col = palette.edge[e.type], mx = (sx+tx)/2;
+      ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = state.hoveredId===dst.id ? 3.2 : 2.1;
+      ctx.beginPath(); ctx.moveTo(sx,sy); ctx.bezierCurveTo(mx,sy,mx,ty,tx-6,ty); ctx.stroke();
+      drawArrow(tx-2, ty, 0, col, 8);
+      const t = (pulseT+i*0.21)%1, u = 1-t;
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(u*u*u*sx+3*u*u*t*mx+3*u*t*t*mx+t*t*t*tx, u*u*u*sy+3*u*u*t*sy+3*u*t*t*ty+t*t*t*ty, 4.5, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+      drawPill(e.label, sx+(tx-sx)*0.52, sy+(ty-sy)*0.52, col);
+      drawCard(dst, rightX, y, sideW, Math.max(46, outSlotH), false);
+    });
+    drawCard(center, ctrX, ctrY, ctrW, ctrH, true);
+  }
+
+  function drawTracePath(now) {
+    const tr = state.traceResult; state.circuitBoxes = [];
+    if (!tr || !tr.nodes.length) return;
+    const nodes = tr.nodes.map(id => NEURON_MAP[id]), edges = tr.edges, nC = nodes.length;
+    const pulseT = (now * 0.0005) % 1;
+    ctx.save(); ctx.font = '700 13px system-ui, sans-serif'; ctx.fillStyle = palette.fg; ctx.textAlign = 'center';
+    ctx.fillText(edges.length===0 ? `Same Neuron (${nodes[0].label})` : `${tr.directed?'DIRECTED CAUSAL CHAIN':'BRIDGE PATH'}: ${nodes[0].label} → ${nodes[nC-1].label} (${edges.length} Hops)`, cw/2, 62);
+    ctx.restore();
+
+    const topY = 90, botY = ch - 58, availH = Math.max(250, botY - topY), cardW = Math.min(365, cw - 52);
+    const gapY = edges.length ? Math.min(54, Math.max(36, (availH - nC*56)/edges.length)) : 36;
+    const cardH = Math.min(62, Math.max(48, (availH - edges.length*gapY)/nC));
+    const startY = topY + Math.max(0, (availH - (nC*cardH + edges.length*gapY))/2), cx = cw/2;
+
+    nodes.forEach((n, i) => {
+      const y = startY + i*(cardH+gapY), x = cx - cardW/2, col = palette.lobes[n.lobe];
+      if (i < edges.length) {
+        const hop = edges[i], ec = palette.edge[hop.edge.type], y1 = y+cardH, y2 = y+cardH+gapY;
+        ctx.save(); ctx.strokeStyle = ec; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(cx, y1); ctx.lineTo(cx, y2-6); ctx.stroke();
+        drawArrow(cx, y2-1, Math.PI/2, ec, 9);
+        ctx.fillStyle = ec; ctx.beginPath(); ctx.arc(cx, y1 + ((pulseT+i*0.2)%1)*(y2-y1), 5, 0, Math.PI*2); ctx.fill();
+        ctx.restore();
+        drawPill(hop.edge.label + (hop.reversed?' (reverse)':''), cx, (y1+y2)/2, ec);
+      }
+      ctx.save(); ctx.fillStyle = palette.card; ctx.strokeStyle = state.selectedId===n.id ? palette.primary : col; ctx.lineWidth = 2.2;
+      rrect(x, y, cardW, cardH, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col; rrect(x+1, y+1, 6, cardH-2, 3); ctx.fill();
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = palette.fg; ctx.font = '700 13px system-ui, sans-serif';
+      ctx.fillText(`Step ${i+1}: ${n.label}`, x+15, y+8, cardW-110);
+      ctx.fillStyle = palette.muted; ctx.font = '500 12px ui-monospace, monospace'; ctx.fillText(n.sub, x+15, y+28, cardW-30);
+      ctx.textAlign = 'right'; ctx.fillStyle = col; ctx.font = '600 12px system-ui, sans-serif'; ctx.fillText(LOBE_MAP[n.lobe].short, x+cardW-12, y+9);
+      ctx.restore();
+      state.circuitBoxes.push({ id: n.id, x, y, w: cardW, h: cardH });
+    });
+  }
+
+  const projected = {};
+  function projectNode(n) {
+    if (state.viewMode === '2d') return { sx: n.x2 * state.zoom2D + state.camX, sy: n.y2 * state.zoom2D + state.camY, z: 0, scale: Math.max(0.75, state.zoom2D) };
+    const cy = Math.cos(state.rotY), sy = Math.sin(state.rotY), cx = Math.cos(state.rotX), sx = Math.sin(state.rotX);
+    const rx = n.x3 * cy - n.z3 * sy, rz1 = n.x3 * sy + n.z3 * cy;
+    const ry = n.y3 * cx - rz1 * sx, rz = n.y3 * sx + rz1 * cx;
+    const persp = 3.2 / (3.2 + rz + 0.6), baseR = Math.min(cw, ch) * 0.39 * state.zoom3D;
+    return { sx: cw/2 + rx*baseR*persp, sy: ch/2 + ry*baseR*persp, z: rz, scale: persp };
+  }
+  function getActivePathway() { return PATHWAYS.find(p => p.id === state.activePathwayId) || PATHWAYS[0]; }
+
+  function drawGraphView(now, dt) {
+    if (state.viewMode !== '2d' && state.autoSpin && !state.dragging) state.rotY += dt * 0.14;
+    const pw = getActivePathway(), isChaos = state.viewMode === 'chaos', is3D = state.viewMode === '3d' || isChaos;
+    const isSim = !isChaos && pw.kind !== 'explore' && pw.steps && pw.steps.length > 0;
+    if (isSim && state.simPlaying) {
+      state.simProgress += dt * 0.42;
+      if (state.simProgress >= 1) { state.simProgress = 0; state.simStep = (state.simStep + 1) % pw.steps.length; updateSimBadge(); if (state.sideTab==='pathway') renderSidePanel(); }
+    }
+    NEURONS.forEach(n => { projected[n.id] = projectNode(n); });
+
+    if (state.viewMode === '2d') {
+      ctx.save(); ctx.translate(state.camX, state.camY); ctx.scale(state.zoom2D, state.zoom2D);
+      LOBES.forEach(l => {
+        const [gx, gy] = l.grid, bx = GRID_PAD + gx*CELL_W + 8, by = GRID_PAD + gy*CELL_H + 8, col = palette.lobes[l.id];
+        ctx.fillStyle = palette.card; ctx.globalAlpha = 0.55; rrect(bx, by, CELL_W-16, CELL_H-16, 14); ctx.fill();
+        ctx.globalAlpha = 0.45; ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.globalAlpha = 0.95; ctx.fillStyle = col; ctx.font = '700 14px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.fillText(l.short.toUpperCase(), bx + 14, by + 12);
+      });
+      ctx.restore();
+    }
+
+    const focusId = state.hoveredId || state.selectedId;
+    const directNodes = new Set([focusId]), directEdges = new Set();
+    if (focusId) { incomingMap[focusId].forEach(e=>{ directNodes.add(e.s); directEdges.add(e.idx); }); outgoingMap[focusId].forEach(e=>{ directNodes.add(e.t); directEdges.add(e.idx); }); }
+    const simNodes = new Set(), simEdgeKeys = new Set(); let curStep = null;
+    if (isSim) { curStep = pw.steps[state.simStep]; pw.steps.forEach((st, idx) => { if (idx<=state.simStep) { simNodes.add(st.from); simNodes.add(st.to); simEdgeKeys.add(`${st.from}->${st.to}`); } }); }
+
+    const activeLabels = [], chaosPulse = (now * 0.00065) % 1;
+    SYNAPSES.forEach(e => {
+      const pa = projected[e.s], pb = projected[e.t], na = NEURON_MAP[e.s], nb = NEURON_MAP[e.t];
+      const key = `${e.s}->${e.t}`;
+      const isCur = isSim && curStep && curStep.from === e.s && curStep.to === e.t;
+      const isVis = isSim && simEdgeKeys.has(key);
+      const isDir = !isSim && !isChaos && directEdges.has(e.idx);
+      const eStress = Math.max(na.stress, nb.stress);
+      if (!is3D && !isCur && !isVis && !isDir && !state.showAllWires) return;
+
+      const dx = pb.sx - pa.sx, dy = pb.sy - pa.sy, dist = Math.hypot(dx, dy) || 1;
+      const curve = Math.min(44, dist * 0.14) * (e.idx % 2 === 0 ? 1 : -1);
+      const cpx = (pa.sx+pb.sx)/2 - (dy/dist)*curve, cpy = (pa.sy+pb.sy)/2 + (dx/dist)*curve;
+      const qpt = t => { const u=1-t; return { x: u*u*pa.sx+2*u*t*cpx+t*t*pb.sx, y: u*u*pa.sy+2*u*t*cpy+t*t*pb.sy }; };
+      const dFade = is3D ? Math.max(0.35, Math.min(1, 1.05 - ((pa.z+pb.z)/2 + 0.5)*0.4)) : 1;
+
+      let col = palette.edge[e.type], alpha = (is3D ? (state.showAllWires ? 0.52 : 0.26) : 0.16) * dFade, w = is3D ? 1.15 : 1.0;
+      if (isCur) { col = pw.kind==='failure'?palette.error:palette.primary; alpha = 1; w = 3.4; }
+      else if (isVis) { col = pw.kind==='failure'?palette.error:palette.success; alpha = 0.82; w = 2.3; }
+      else if (isChaos && eStress > 0.4) { col = eStress>0.68?palette.error:palette.warning; alpha = 0.9; w = 2.6; }
+      else if (isDir) { alpha = 0.96; w = 2.7; }
+
+      ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(pa.sx, pa.sy); ctx.quadraticCurveTo(cpx, cpy, pb.sx, pb.sy); ctx.stroke();
+      if (isCur || isVis || isDir || (isChaos && eStress > 0.4)) {
+        const tip = qpt(0.82), pre = qpt(0.75);
+        drawArrow(tip.x, tip.y, Math.atan2(tip.y-pre.y, tip.x-pre.x), col, isCur ? 10 : 7.5);
+        const mid = qpt(0.5);
+        if (isCur || (isDir && directEdges.size <= 12)) activeLabels.push({ text: e.label, x: mid.x, y: mid.y, col });
+      }
+      if (isCur) {
+        const p = qpt(state.simProgress); ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI*2); ctx.fill();
+      } else if (isDir || (isChaos && eStress > 0.5)) {
+        const p = qpt((chaosPulse + e.idx*0.17)%1); ctx.globalAlpha = 0.95; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, 4.2, 0, Math.PI*2); ctx.fill();
+      } else if (is3D && e.idx % 3 === 0) {
+        const p = qpt((chaosPulse*0.65 + e.idx*0.23)%1); ctx.globalAlpha = 0.48 * dFade; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, 2.3, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    const pulse = 0.5 + 0.5 * Math.sin(now / 240);
+    [...NEURONS].sort((a, b) => projected[b.id].z - projected[a.id].z).forEach(n => {
+      const p = projected[n.id], lCol = palette.lobes[n.lobe];
+      const isSel = n.id === state.selectedId, isHov = n.id === state.hoveredId;
+      const isCurEnd = isSim && curStep && (curStep.from === n.id || curStep.to === n.id);
+      const stressed = isChaos && n.stress > 0.35;
+      const col = stressed ? (n.stress > 0.68 ? palette.error : palette.warning) : lCol;
+      let dimmed = false;
+      if (isSim) dimmed = !simNodes.has(n.id);
+      else if (state.activeLobeId !== 'all') dimmed = n.lobe !== state.activeLobeId;
+      else if (!isChaos && !state.showAllWires) dimmed = !directNodes.has(n.id);
+
+      const nAlpha = is3D ? (dimmed ? 0.55 : 1) : (dimmed ? 0.16 : 1);
+      const r = state.viewMode === '2d' ? 12 : Math.min(18, 12 * p.scale);
+      ctx.save(); ctx.globalAlpha = nAlpha;
+      if (isSel || isHov || isCurEnd || stressed) {
+        ctx.strokeStyle = isCurEnd ? (pw.kind==='failure'?palette.error:palette.primary) : col;
+        ctx.lineWidth = 2.5; ctx.globalAlpha = 0.45 + 0.45 * pulse;
+        ctx.beginPath(); ctx.arc(p.sx, p.sy, r + 5 + pulse*4, 0, Math.PI*2); ctx.stroke();
+        ctx.globalAlpha = nAlpha;
+      }
+      ctx.fillStyle = palette.card; ctx.strokeStyle = col; ctx.lineWidth = (isSel || isCurEnd || stressed) ? 3 : 2;
+      ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.sx, p.sy, 4.5, 0, Math.PI*2); ctx.fill();
+      if (!dimmed || state.viewMode === '2d' || (is3D && p.z < 0.15)) {
+        ctx.font = `${(isSel || isCurEnd || stressed) ? '700' : '600'} 12px system-ui, sans-serif`;
+        const tw = ctx.measureText(n.label).width, ly = p.sy + r + 13;
+        ctx.fillStyle = palette.bg; ctx.globalAlpha = dimmed ? 0.45 : 0.88; ctx.fillRect(p.sx-tw/2-3, ly-11, tw+6, 14);
+        ctx.globalAlpha = dimmed ? 0.58 : 1; ctx.fillStyle = stressed ? col : palette.fg; ctx.textAlign = 'center'; ctx.fillText(n.label, p.sx, ly);
+      }
+      ctx.restore();
+    });
+    activeLabels.forEach(lb => drawPill(lb.text, lb.x, lb.y, lb.col));
+  }
+
+  let lastNow = performance.now();
+  function renderLoop(now) {
+    const dt = Math.min(0.05, (now - lastNow) / 1000); lastNow = now;
+    if (state.viewMode !== 'hex') {
+      ctx.save(); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, cw, ch);
+      if (state.viewMode === 'circuit') drawFocusCircuit(now);
+      else if (state.viewMode === 'trace') drawTracePath(now);
+      else drawGraphView(now, dt);
+      ctx.restore();
+    }
+    requestAnimationFrame(renderLoop);
+  }
+
+  function hitTest(sx, sy) {
+    if (state.viewMode === 'circuit' || state.viewMode === 'trace') {
+      for (const b of state.circuitBoxes) if (sx>=b.x && sx<=b.x+b.w && sy>=b.y && sy<=b.y+b.h) return NEURON_MAP[b.id];
+      return null;
+    }
+    for (const n of [...NEURONS].sort((a, b) => (projected[a.id]?.z||0) - (projected[b.id]?.z||0))) {
+      if (projected[n.id] && Math.hypot(sx - projected[n.id].sx, sy - projected[n.id].sy) <= 22) return n;
+    }
+    return null;
+  }
+
+  const hoverTip = document.getElementById('hoverTip');
+  canvas.addEventListener('pointerdown', e => { const r = canvas.getBoundingClientRect(); state.dragging = true; state.moved = false; state.lastX = e.clientX - r.left; state.lastY = e.clientY - r.top; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    const r = canvas.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top, dx = sx - state.lastX, dy = sy - state.lastY;
+    if (state.dragging && (state.viewMode==='2d'||state.viewMode==='3d'||state.viewMode==='chaos')) {
+      if (Math.hypot(dx, dy) > 2) state.moved = true;
+      if (state.viewMode === '2d') { state.camX += dx; state.camY += dy; } else { state.rotY += dx * 0.007; state.rotX = Math.max(-1.35, Math.min(1.35, state.rotX + dy * 0.007)); }
+      state.lastX = sx; state.lastY = sy; hoverTip.classList.add('hidden'); return;
+    }
+    const hit = hitTest(sx, sy); state.hoveredId = hit ? hit.id : null;
+    canvas.style.cursor = hit ? 'pointer' : (state.viewMode==='circuit'||state.viewMode==='trace'?'default':'grab');
+    if (!hit || state.viewMode==='circuit' || state.viewMode==='trace') { hoverTip.classList.add('hidden'); return; }
+    hoverTip.innerHTML = `<strong>${hit.label}</strong><div class="mono">${hit.sub}</div><div class="muted" style="margin-top:3px">${incomingMap[hit.id].length} inputs · ${outgoingMap[hit.id].length} outputs · Double-click for Focus Circuit</div>`;
+    hoverTip.classList.remove('hidden');
+    hoverTip.style.left = Math.min(cw - 250, sx + 14) + 'px'; hoverTip.style.top = Math.min(ch - 100, sy + 14) + 'px';
+  });
+  canvas.addEventListener('pointerup', e => {
+    const r = canvas.getBoundingClientRect();
+    if (!state.moved) { const hit = hitTest(e.clientX - r.left, e.clientY - r.top); if (hit) { state.selectedId = hit.id; document.getElementById('circuitPicker').value = hit.id; state.sideTab = 'neuron'; syncSideTabs(); renderSidePanel(); } }
+    state.dragging = false;
+  });
+  canvas.addEventListener('dblclick', e => {
+    const r = canvas.getBoundingClientRect(), hit = hitTest(e.clientX - r.left, e.clientY - r.top);
+    if (hit) { state.selectedId = hit.id; document.getElementById('circuitPicker').value = hit.id; setViewMode('circuit'); }
+  });
+  canvas.addEventListener('wheel', e => {
+    if (state.viewMode==='circuit'||state.viewMode==='trace') return;
+    e.preventDefault(); const f = e.deltaY < 0 ? 1.1 : 0.91;
+    if (state.viewMode === '2d') state.zoom2D = Math.max(0.3, Math.min(2.2, state.zoom2D*f)); else state.zoom3D = Math.max(0.55, Math.min(2.2, state.zoom3D*f));
+    updZoom();
+  }, { passive: false });
+
+  function syncSideTabs() {
+    [['tabNeuron','neuron'],['tabPathway','pathway'],['tabChaos','chaos']].forEach(([id, k]) => { document.getElementById(id).className = state.sideTab===k ? 'active' : ''; });
+  }
+  function renderSidePanel() {
+    const box = document.getElementById('sidePanelBody');
+    if (state.sideTab === 'chaos') {
+      const c = state.chaos, m = computeChaosPhysics();
+      const sl = (id, label, val, min, max, step, unit, desc) => `<div class="card"><div style="display:flex;justify-content:space-between"><strong>${label}</strong><span class="mono" style="font-weight:700">${val}${unit}</span></div><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}" /><div class="muted">${desc}</div></div>`;
+      box.innerHTML = `
+        <div><strong>Live Chaos Fault-Injection Lab</strong>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
+            <button id="pHealthy">Healthy</button><button id="pHuge" style="border-color:var(--error)">Kill HugePages</button>
+            <button id="pRedo" style="border-color:var(--error)">SAN+SYNC Spike</button><button id="pLit" style="border-color:var(--error)">ORA-04031</button>
+          </div>
+        </div>
+        <label class="card" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
+          <div><strong>Linux 2MB HugePages</strong><div class="muted">PageTables RAM: <strong class="mono">${m.pteGb.toFixed(1)} GB</strong></div></div>
+          <input id="chkHuge" type="checkbox" ${c.hugePages?'checked':''} />
+        </label>
+        ${sl('slSess','Concurrent Sessions',c.sessions,50,3000,50,'','Multiplies 4KB PTEs when HugePages=OFF.')}
+        ${sl('slRedo','SAN Redo w_await',c.redoAwaitMs,0.2,35,0.2,' ms','Drives LGWR -> log file sync -> TX -> RAC LMSn.')}
+        ${sl('slDg','Data Guard SYNC RTT',c.dgSyncMs,0,30,0.5,' ms','Couples Primary LGWR commits to Standby RFS ack.')}
+        ${sl('slLit','Literal SQL % (No Binds)',c.literalPct,0,95,5,'%','Fragments Shared Pool KGH subpools -> ORA-04031.')}
+        ${sl('slIc','Interconnect UDP Loss',c.icLossPct,0,5,0.1,'%','Causes gc block lost & 500ms retry stalls.')}
+        ${sl('slHot','Hot-Row Contention',c.hotRowContention,0,100,5,'%',state.engineVer==='26ai'?'26ai Lock-Free RESERVABLE absorbs 78% of TX contention!':'19c serializes on enq: TX - row lock. Try switching Engine to 26ai!')}`;
+      const bSl = (id, k) => { document.getElementById(id).oninput = e => { state.chaos[k] = Number(e.target.value); computeChaosPhysics(); renderSidePanel(); }; };
+      document.getElementById('chkHuge').onchange = e => { state.chaos.hugePages = e.target.checked; computeChaosPhysics(); renderSidePanel(); };
+      bSl('slSess','sessions'); bSl('slRedo','redoAwaitMs'); bSl('slDg','dgSyncMs'); bSl('slLit','literalPct'); bSl('slIc','icLossPct'); bSl('slHot','hotRowContention');
+      document.getElementById('pHealthy').onclick = () => { Object.assign(state.chaos,{sessions:400,hugePages:true,redoAwaitMs:0.6,literalPct:5,icLossPct:0,dgSyncMs:0.5,hotRowContention:15}); computeChaosPhysics(); renderSidePanel(); };
+      document.getElementById('pHuge').onclick    = () => { Object.assign(state.chaos,{sessions:1600,hugePages:false,redoAwaitMs:1,literalPct:5,icLossPct:0,dgSyncMs:0.5,hotRowContention:15}); computeChaosPhysics(); renderSidePanel(); };
+      document.getElementById('pRedo').onclick    = () => { Object.assign(state.chaos,{sessions:900,hugePages:true,redoAwaitMs:22,literalPct:10,icLossPct:0.2,dgSyncMs:16,hotRowContention:50}); computeChaosPhysics(); renderSidePanel(); };
+      document.getElementById('pLit').onclick     = () => { Object.assign(state.chaos,{sessions:800,hugePages:true,redoAwaitMs:0.8,literalPct:85,icLossPct:0,dgSyncMs:0.5,hotRowContention:20}); computeChaosPhysics(); renderSidePanel(); };
+      return;
+    }
+    if (state.sideTab === 'pathway') {
+      if (state.viewMode === 'trace') {
+        const tr = state.traceResult;
+        box.innerHTML = `<strong>A → B Shortest Causal Path (${tr.edges.length} Hops)</strong><div class="muted">${tr.directed?'Exact directed causal chain.':'Shortest bidirectional bridge.'}</div>` +
+          tr.edges.map((h, i) => `<button data-j="${h.to}" class="card card-click"><strong>${i+1}. ${NEURON_MAP[h.from].label} → ${NEURON_MAP[h.to].label}</strong><div style="color:var(--primary);margin-top:2px">${h.edge.label}${h.reversed?' (reverse)':''}</div><div class="mono" style="margin-top:2px">${NEURON_MAP[h.to].symbols}</div></button>`).join('');
+        box.querySelectorAll('[data-j]').forEach(el => { el.onclick = () => { state.selectedId = el.dataset.j; state.sideTab='neuron'; syncSideTabs(); renderSidePanel(); }; });
+        return;
+      }
+      const pw = getActivePathway();
+      if (!pw.steps) { box.innerHTML = `<div class="card"><strong>Pathway Trace</strong><div class="muted" style="margin-top:4px">Pick any numbered pathway in <strong>3D Brain</strong> or <strong>2D Lobes</strong>, or open <strong>A → B Path</strong>.</div></div>`; return; }
+      box.innerHTML = `<strong>${pw.name}</strong><div class="muted">${pw.summary}</div>` + pw.steps.map((st, idx) => `<button data-step="${idx}" class="card card-click ${idx===state.simStep?'card-active':''}"><strong>${idx+1}. ${st.title}</strong><div class="muted" style="margin-top:3px">${st.detail}</div></button>`).join('');
+      box.querySelectorAll('[data-step]').forEach(el => { el.onclick = () => { state.simStep = Number(el.dataset.step); state.simProgress = 0; state.simPlaying = false; updateSimBadge(); renderSidePanel(); }; });
+      return;
+    }
+
+    const n = NEURON_MAP[state.selectedId] || NEURONS[0], inc = incomingMap[n.id], out = outgoingMap[n.id];
+    box.innerHTML = `
+      <div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+          <span class="badge"><span style="width:8px;height:8px;border-radius:50%;background:${palette.lobes[n.lobe]}"></span>${LOBE_MAP[n.lobe].name}</span>
+          <span class="badge muted">${n.epi}</span>
+        </div>
+        <div style="font-size:16px;font-weight:700">${n.label}</div>
+        <div class="mono">${n.sub}</div>
+      </div>
+      <div class="card"><strong>Kernel Anatomy</strong><div class="muted" style="margin-top:4px">${n.anatomy}</div></div>
+      <div class="card"><strong>C Symbols &amp; Internals</strong><div class="mono" style="margin-top:4px">${n.symbols}</div></div>
+      <div class="card"><strong>Forensic Views / X$ / OS Probes</strong><div class="mono" style="margin-top:4px">${n.xtables}</div></div>
+      <div class="card card-err"><strong style="color:var(--error)">Pathology &amp; Misfire Signature</strong><div style="margin-top:4px">${n.pathology}</div></div>
+      <div><strong>Incoming Triggers (${inc.length}) — click to step</strong></div>
+      ${inc.map(e=>`<button data-j="${e.s}" class="card card-click"><strong>← ${NEURON_MAP[e.s].label}</strong><div class="muted">${e.label}</div></button>`).join('') || '<div class="muted">Root entry neuron.</div>'}
+      <div><strong>Outgoing Effects (${out.length}) — click to step</strong></div>
+      ${out.map(e=>`<button data-j="${e.t}" class="card card-click"><strong>→ ${NEURON_MAP[e.t].label}</strong><div class="muted">${e.label}</div></button>`).join('') || '<div class="muted">Terminal effector neuron.</div>'}`;
+    box.querySelectorAll('[data-j]').forEach(b => { b.onclick = () => { state.selectedId = b.dataset.j; document.getElementById('circuitPicker').value = state.selectedId; renderSidePanel(); }; });
+  }
+
+  // 8KB Hex X-Ray Lab
+  const hexState = { stage:'clean', scnBase:0x001A4C20, seq:1, itlFlag:'C---', itlFlagByte:0x80, itlLck:0, itlXid:'00 00 00 00 00 00 00 00', itlUba:'00 00 00 00 00 00 00', rowLockByte:0, salVal:5000, tailCorrupt:false, changed:new Set(), redos:[] };
+  const toHex = (n, w=2) => n.toString(16).toUpperCase().padStart(w, '0');
+  function setHexStage(st) {
+    hexState.changed.clear(); hexState.stage = st;
+    if (st==='clean') Object.assign(hexState,{scnBase:0x001A4C20,seq:1,itlFlag:'C--- (Cleaned)',itlFlagByte:0x80,itlLck:0,itlXid:'00 00 00 00 00 00 00 00',itlUba:'00 00 00 00 00 00 00',rowLockByte:0,salVal:5000,tailCorrupt:false,redos:[{op:'NONE',title:'Clean 8KB Block',detail:'Header SCN matches Tail Check; ITL clean; Row #0 unlocked; SAL=5000.'}]});
+    else if (st==='update') { Object.assign(hexState,{scnBase:0x001A4C28,seq:2,itlFlag:'---- (Active Uncommitted)',itlFlagByte:0x00,itlLck:1,itlXid:'00 05 00 12 00 00 03 A4',itlUba:'00 C0 01 44 00 1A 02',rowLockByte:1,salVal:5100,tailCorrupt:false,redos:[{op:'OpCode 5.1',title:'Undo Before-Image (ktu)',detail:'Records SAL=5000 into Undo Block 0x00C00144 before mutating data block.'},{op:'OpCode 11.5',title:'URP Row Update (kdr)',detail:'Mutates SAL 5000->5100, sets Row Lock Byte=0x01 (ITL #1 -> zero SGA row lock!), bumps SCN & Tail.'}]}); ['scn','seq','chk','itl_xid','itl_uba','itl_flg','itl_lck','row_lb','row_val','tail'].forEach(k=>hexState.changed.add(k)); }
+    else if (st==='commit') { Object.assign(hexState,{scnBase:0x001A4C2A,seq:2,itlFlag:'--U- (Fast Commit)',itlFlagByte:0x20,itlLck:1,rowLockByte:1,tailCorrupt:false,redos:[{op:'OpCode 5.4',title:'Commit Record (ktccommit)',detail:'Marks Undo Header committed & frees TX enqueue. Row Lock Byte STAYS 0x01 until a future reader cleans it!'}]}); ['scn','itl_flg','chk','tail'].forEach(k=>hexState.changed.add(k)); }
+    else if (st==='select') { Object.assign(hexState,{scnBase:0x001A4C31,seq:3,itlFlag:'C--- (Delayed Cleanout)',itlFlagByte:0x80,itlLck:0,rowLockByte:0,tailCorrupt:false,redos:[{op:'OpCode 4.1',title:'Delayed Cleanout During SELECT!',detail:'Pure SELECT checked Undo Header, cleared Lock Byte 0x01->0x00 & ITL->C---, emitting OpCode 4.1 REDO during a read!'}]}); ['scn','seq','itl_flg','itl_lck','row_lb','chk','tail'].forEach(k=>hexState.changed.add(k)); }
+    else if (st==='corrupt') { hexState.tailCorrupt=true; hexState.changed.add('tail'); hexState.redos=[{op:'ORA-01578',title:'FRACTURED BLOCK DETECTED!',detail:'Tail Check 0x1FFC disagrees with kcbh header -> triggers Active Data Guard Auto Block Repair (ABMR) or RMAN BMR.'}]; }
+    renderHexLab();
+  }
+  function renderHexLab() {
+    const h = hexState, scnLo = h.scnBase & 0xFFFF;
+    const expTail = `${toHex(scnLo&0xFF)} ${toHex((scnLo>>8)&0xFF)} 06 ${toHex(h.seq)}`;
+    const actTail = h.tailCorrupt ? 'FF 00 06 00' : expTail;
+    const chk = toHex((h.scnBase ^ (h.salVal<<3) ^ (h.rowLockByte<<8) ^ h.seq) & 0xFFFF, 4);
+    const cell = (off, name, bytes, key, note) => `<div class="hex-cell ${h.changed.has(key)?'hex-changed':''}"><div style="display:flex;justify-content:space-between;gap:8px"><span><span class="mono muted" style="margin-right:6px">${off}</span><strong>${name}</strong></span><span class="mono" style="font-weight:700">${bytes}</span></div><div class="muted">${note}</div></div>`;
+    document.getElementById('hexBanner').innerHTML = `<strong style="color:${h.tailCorrupt?'var(--error)':'var(--fg)'}">Stage: ${h.stage.toUpperCase()} — ${h.redos[0]?.title || ''}</strong>`;
+    document.getElementById('hexRegions').innerHTML = `
+      <div class="hex-box"><strong>1. Cache Layer Header (kcbh · 0x0000–0x0013 · 20 Bytes)</strong><div class="hex-2col">
+        ${cell('0x0000','type / frmt / RDBA','06 A2 00 00 01 40 02 18','rdba','Type 0x06 (Data) + 4B RDBA (File# 5, Blk# 536).')}
+        ${cell('0x0008','Block SCN',`${toHex(h.scnBase,8).match(/../g).join(' ')} 00 00`,'scn',`6B monotonic SCN (0x${toHex(h.scnBase,8)}).`)}
+        ${cell('0x000E','seq / flg',`${toHex(h.seq)} 04`,'seq','Sequence byte + Checksum flag 0x04.')}
+        ${cell('0x0010','XOR Checksum',`${chk.slice(0,2)} ${chk.slice(2)}`,'chk','2B parity recalculated on write.')}
+      </div></div>
+      <div class="hex-box"><strong>2. Transaction Layer &amp; ITL #1 (ktbbh · 0x0014–0x0063)</strong><div class="hex-2col">
+        ${cell('0x002C','ITL #1 XID',h.itlXid,'itl_xid','Transaction ID (UndoSeg.Slot.Seq).')}
+        ${cell('0x0034','ITL #1 UBA',h.itlUba,'itl_uba','Undo Block Address pointer for MVCC Consistent Read!')}
+        ${cell('0x003B','ITL #1 Flag',`${toHex(h.itlFlagByte)} (${h.itlFlag})`,'itl_flg','0x00=Active, 0x20=Fast Commit, 0x80=Cleaned.')}
+        ${cell('0x003C','ITL #1 Lock Count',`${toHex(h.itlLck,4).match(/../g).join(' ')} (${h.itlLck})`,'itl_lck','Locked rows in this block.')}
+      </div></div>
+      <div class="hex-box"><strong>3. Row Piece #0 (Bottom-Up Data Layer)</strong><div class="hex-2col">
+        ${cell('0x1FD0','Row Header (fb|lb|cc)',`2C ${toHex(h.rowLockByte)} 03`,'row_lb',`Lock Byte=0x${toHex(h.rowLockByte)} points to ITL #1.`)}
+        ${cell('0x1FD3','Col #3: SAL',h.salVal===5000?'02 C2 33 (5000)':'02 C2 34 (5100)','row_val',`Oracle NUMBER value = ${h.salVal}.`)}
+      </div></div>
+      <div class="hex-box" style="${h.tailCorrupt?'border-color:var(--error)':''}"><strong>4. Block Tail Check (0x1FFC–0x1FFF)</strong>
+        ${cell('0x1FFC','scn_base[0..1]||type||seq',actTail,'tail',`Expected from kcbh header: [${expTail}].`)}
+      </div>`;
+    document.getElementById('hexVerifyBox').innerHTML = `
+      <div style="display:flex;justify-content:space-between"><span>Header Expected:</span><strong class="mono">${expTail}</strong></div>
+      <div style="display:flex;justify-content:space-between"><span>Offset 0x1FFC:</span><strong class="mono" style="color:${h.tailCorrupt?'var(--error)':'var(--success)'}">${actTail}</strong></div>
+      <div class="card" style="font-weight:700;border-color:${h.tailCorrupt?'var(--error)':'var(--success)'};color:${h.tailCorrupt?'var(--error)':'var(--success)'}">${h.tailCorrupt?'FAIL: ORA-01578 Fractured Block!':'PASS: Tail Check Verified'}</div>`;
+    document.getElementById('hexRedoLog').innerHTML = h.redos.map(r=>`<div class="card"><div style="display:flex;justify-content:space-between"><span class="mono" style="font-weight:700">${r.op}</span><strong>${r.title}</strong></div><div class="muted" style="margin-top:4px">${r.detail}</div></div>`).join('');
+  }
+
+  function populateSelects() {
+    const opts = LOBES.map(l => `<optgroup label="${l.name}">${NEURONS.filter(n=>n.lobe===l.id).map(n=>`<option value="${n.id}">${n.label} (${n.sub})</option>`).join('')}</optgroup>`).join('');
+    ['circuitPicker','traceFrom','traceTo'].forEach(id => { document.getElementById(id).innerHTML = opts; });
+    document.getElementById('circuitPicker').value = state.selectedId;
+    document.getElementById('traceFrom').value = state.traceFrom;
+    document.getElementById('traceTo').value = state.traceTo;
+  }
+
+  function setViewMode(mode) {
+    state.viewMode = mode;
+    const isHex = mode==='hex', isChaos = mode==='chaos', isCircuit = mode==='circuit', isTrace = mode==='trace', isGraph = mode==='2d'||mode==='3d'||isChaos;
+    document.getElementById('brainWorkspace').classList.toggle('hidden', isHex);
+    document.getElementById('hexWorkspace').classList.toggle('hidden', !isHex);
+    document.getElementById('barCircuit').classList.toggle('hidden', !isCircuit);
+    document.getElementById('barTrace').classList.toggle('hidden', !isTrace);
+    document.getElementById('barGraph').classList.toggle('hidden', !isGraph);
+    document.getElementById('graphControls').classList.toggle('hidden', !isGraph);
+    document.getElementById('autoSpinBtn').classList.toggle('hidden', mode !== '3d' && !isChaos);
+    document.getElementById('chaosHud').classList.toggle('hidden', !isChaos);
+    const hints = { circuit:'Click any Left/Right card to walk wire-by-wire', trace:'Pick From & To above to reveal exact causal hops', '2d':'Hover/click any neuron for direct labelled wires · Double-click for Focus Circuit', '3d':'Drag to orbit connected 3D brain · Click neuron to spotlight labelled wires', chaos:'Adjust Chaos Sliders on the right to watch live stress cascades in 3D' };
+    document.getElementById('canvasHint').textContent = hints[mode] || '';
+    [['mCircuit','circuit'],['mTrace','trace'],['mBrain2D','2d'],['mBrain3D','3d'],['mChaos','chaos'],['mHex','hex']].forEach(([id, k]) => { document.getElementById(id).className = mode===k ? 'active' : ''; });
+    if (isChaos) { state.sideTab='chaos'; computeChaosPhysics(); syncSideTabs(); renderSidePanel(); }
+    else if (isTrace) { state.sideTab='pathway'; state.traceResult = findShortestPath(state.traceFrom, state.traceTo); syncSideTabs(); renderSidePanel(); }
+    else if (isCircuit) { state.sideTab='neuron'; syncSideTabs(); renderSidePanel(); }
+    if (mode === '2d') fit2D();
+    updZoom();
+  }
+
+  function selectPathway(id) {
+    state.activePathwayId = id; state.simStep = 0; state.simProgress = 0; state.simPlaying = true;
+    const pw = getActivePathway(), isSim = pw.kind !== 'explore';
+    document.getElementById('simControls').classList.toggle('hidden', !isSim);
+    if (isSim) { state.sideTab='pathway'; state.activeLobeId='all'; renderLobes(); syncSideTabs(); }
+    renderPathways(); updateSimBadge(); renderSidePanel();
+  }
+  function updateSimBadge() { const pw = getActivePathway(); if (!pw.steps) return; document.getElementById('simStepBadge').textContent = `${state.simStep+1}/${pw.steps.length}`; document.getElementById('simPlayBtn').textContent = state.simPlaying?'Pause':'Play'; }
+  function renderPathways() {
+    const el = document.getElementById('pathwayStrip'); el.innerHTML = '';
+    PATHWAYS.forEach(p => {
+      const act = p.id === state.activePathwayId, b = document.createElement('button');
+      b.className = act ? (p.kind==='failure' ? 'btn-err' : 'active') : '';
+      b.textContent = p.name; b.onclick = () => selectPathway(p.id); el.appendChild(b);
+    });
+  }
+  function renderLobes() {
+    const el = document.getElementById('lobeStrip'); el.innerHTML = '';
+    const mk = (id, label, dot) => {
+      const b = document.createElement('button'); b.className = 'pill ' + (state.activeLobeId===id ? 'btn-soft' : '');
+      b.innerHTML = `${dot?`<span style="width:8px;height:8px;border-radius:50%;background:${dot}"></span>`:''}${label}`;
+      b.onclick = () => { state.activeLobeId = id; if (id!=='all') selectPathway('free'); renderLobes(); }; el.appendChild(b);
+    };
+    mk('all', 'All 11 Lobes', null); LOBES.forEach(l => mk(l.id, l.short, palette.lobes[l.id]));
+  }
+
+  document.getElementById('mCircuit').onclick = () => setViewMode('circuit');
+  document.getElementById('mTrace').onclick   = () => setViewMode('trace');
+  document.getElementById('mBrain2D').onclick = () => setViewMode('2d');
+  document.getElementById('mBrain3D').onclick = () => setViewMode('3d');
+  document.getElementById('mChaos').onclick   = () => setViewMode('chaos');
+  document.getElementById('mHex').onclick     = () => setViewMode('hex');
+  document.getElementById('openCircuitBtn').onclick = () => setViewMode('circuit');
+  document.getElementById('themeBtn').onclick = () => { document.body.classList.toggle('light'); readTheme(); renderLobes(); renderSidePanel(); };
+  document.getElementById('verToggle').onclick = e => { state.engineVer = state.engineVer==='26ai'?'19c':'26ai'; e.target.textContent=`Engine: ${state.engineVer}`; computeChaosPhysics(); renderSidePanel(); };
+  document.getElementById('circuitPicker').onchange = e => { state.selectedId = e.target.value; state.sideTab='neuron'; syncSideTabs(); renderSidePanel(); };
+  const updTrace = () => { state.traceFrom = document.getElementById('traceFrom').value; state.traceTo = document.getElementById('traceTo').value; state.traceResult = findShortestPath(state.traceFrom, state.traceTo); state.sideTab='pathway'; syncSideTabs(); renderSidePanel(); };
+  document.getElementById('traceFrom').onchange = updTrace;
+  document.getElementById('traceTo').onchange   = updTrace;
+  document.getElementById('traceSwap').onclick  = () => { const a = state.traceFrom; document.getElementById('traceFrom').value = state.traceTo; document.getElementById('traceTo').value = a; updTrace(); };
+  document.querySelectorAll('[data-preset]').forEach(btn => { btn.onclick = () => { const [a,b] = btn.dataset.preset.split(','); document.getElementById('traceFrom').value=a; document.getElementById('traceTo').value=b; updTrace(); }; });
+  document.getElementById('edgeClarityBtn').onclick = e => { state.showAllWires = !state.showAllWires; e.target.textContent = state.showAllWires ? 'Wires: All 125 Bright' : 'Wires: Connected + Spotlight'; };
+  document.getElementById('autoSpinBtn').onclick = e => { state.autoSpin = !state.autoSpin; e.target.textContent = `3D Orbit: ${state.autoSpin?'On':'Off'}`; };
+  document.getElementById('resetCamBtn').onclick = () => { state.rotY=-0.35; state.rotX=0.22; state.zoom3D=1; fit2D(); updZoom(); };
+  document.getElementById('zoomInBtn').onclick   = () => { if (state.viewMode==='2d') state.zoom2D=Math.min(2.2,state.zoom2D*1.15); else state.zoom3D=Math.min(2.2,state.zoom3D*1.15); updZoom(); };
+  document.getElementById('zoomOutBtn').onclick  = () => { if (state.viewMode==='2d') state.zoom2D=Math.max(0.3,state.zoom2D*0.86); else state.zoom3D=Math.max(0.55,state.zoom3D*0.86); updZoom(); };
+  document.getElementById('tabNeuron').onclick   = () => { state.sideTab='neuron'; syncSideTabs(); renderSidePanel(); };
+  document.getElementById('tabPathway').onclick  = () => { state.sideTab='pathway'; syncSideTabs(); renderSidePanel(); };
+  document.getElementById('tabChaos').onclick    = () => { if (state.viewMode!=='chaos') setViewMode('chaos'); else { state.sideTab='chaos'; syncSideTabs(); renderSidePanel(); } };
+  document.getElementById('simPlayBtn').onclick  = () => { state.simPlaying = !state.simPlaying; updateSimBadge(); };
+  document.getElementById('simNextBtn').onclick  = () => { const pw = getActivePathway(); if (!pw.steps) return; state.simStep=(state.simStep+1)%pw.steps.length; state.simProgress=0; state.simPlaying=false; updateSimBadge(); renderSidePanel(); };
+  document.getElementById('simPrevBtn').onclick  = () => { const pw = getActivePathway(); if (!pw.steps) return; state.simStep=(state.simStep-1+pw.steps.length)%pw.steps.length; state.simProgress=0; state.simPlaying=false; updateSimBadge(); renderSidePanel(); };
+  document.getElementById('searchBox').addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase(); if (!q) return;
+    const f = NEURONS.find(n => `${n.id} ${n.label} ${n.sub} ${n.symbols} ${n.xtables} ${n.pathology}`.toLowerCase().includes(q));
+    if (f) { state.selectedId = f.id; document.getElementById('circuitPicker').value = f.id; state.sideTab='neuron'; syncSideTabs(); renderSidePanel(); }
+  });
+  document.getElementById('hexBtnReset').onclick   = () => setHexStage('clean');
+  document.getElementById('hexBtnUpdate').onclick  = () => setHexStage('update');
+  document.getElementById('hexBtnCommit').onclick  = () => setHexStage('commit');
+  document.getElementById('hexBtnSelect').onclick  = () => setHexStage('select');
+  document.getElementById('hexBtnCorrupt').onclick = () => setHexStage('corrupt');
+
+  readTheme();
+  populateSelects();
+  new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
+  resizeCanvas();
+  renderPathways();
+  renderLobes();
+  setHexStage('clean');
+  setViewMode('3d'); // Opens directly on the connected orbiting 3D Brain with Focus Circuit & A->B one click away!
+  requestAnimationFrame(renderLoop);
+})();
+</script>
+</body>
+</html>
