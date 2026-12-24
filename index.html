@@ -1149,12 +1149,17 @@
     updZoom();
   }
   // One place for every way of picking a neuron: canvas click, keyboard, search, picker and side-panel buttons.
-  function selectNeuron(id) {
+  // fromPanel = the pick was made in the side panel. On the stacked (phone) layout the reader then stays in the
+  // panel and gets the new dossier, instead of being scrolled back up to the stage.
+  const asideEl = document.querySelector('aside');
+  function selectNeuron(id, fromPanel) {
     if (!NEURON_MAP[id]) return;
     const changed = id !== state.selectedId;
+    const panelY = (fromPanel && narrowMQ.matches) ? Math.max(0, asideEl.getBoundingClientRect().top) : null;
     state.selectedId = id; document.getElementById('circuitPicker').value = id;
     state.sideTab = 'neuron'; syncSideTabs(); renderSidePanel(); announceSelection();
-    if (changed && state.viewMode === 'circuit') resetStageScroll();
+    if (changed && state.viewMode === 'circuit') resetStageScroll(panelY !== null);
+    if (panelY !== null) holdPanelAt(panelY);
   }
   function announceSelection() {
     const n = NEURON_MAP[state.selectedId]; if (!n) return;
@@ -1162,9 +1167,17 @@
     document.getElementById('srStatus').textContent = 'Selected ' + msg;
     canvas.setAttribute('aria-label', `Oracle kernel map. Selected: ${msg}. Arrow keys move between neurons, Enter opens the Focus Circuit.`);
   }
-  function resetStageScroll() {
+  function resetStageScroll(stayInPanel) {
     stage.scrollTop = 0;
-    if (narrowMQ.matches && stage.getBoundingClientRect().top < 0) stage.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+    if (!stayInPanel && narrowMQ.matches && stage.getBoundingClientRect().top < 0) stage.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+  // Keeps the side panel where the reader had it, or puts its top at the top of the screen if that had scrolled away.
+  // Waits two frames, because the stage above the panel gets its new height when it is next redrawn.
+  function holdPanelAt(y) {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const d = asideEl.getBoundingClientRect().top - y;
+      if (Math.abs(d) > 1) window.scrollBy(0, d);
+    }));
   }
 
   canvas.addEventListener('pointerdown', e => {
@@ -1270,7 +1283,7 @@
         const tr = state.traceResult;
         box.innerHTML = `<strong>A → B ${tr.directed?'Shortest Causal Path':'Bridge Path'} (${tr.edges.length} Hops)</strong><div class="muted">${tr.directed?'Exact directed causal chain.':'No directed chain links these two, so this is the shortest bridge. Hops marked ← run against their arrow and are not cause and effect.'}</div>` +
           tr.edges.map((h, i) => `<button data-j="${h.to}" class="card card-click"><strong>${i+1}. ${NEURON_MAP[h.from].label} ${h.reversed?'←':'→'} ${NEURON_MAP[h.to].label}</strong><div style="color:var(--primary);margin-top:2px">${h.edge.label}${h.reversed?' (reverse)':''}</div><div class="mono" style="margin-top:2px">${NEURON_MAP[h.to].symbols}</div></button>`).join('');
-        box.querySelectorAll('[data-j]').forEach(el => { el.onclick = () => selectNeuron(el.dataset.j); });
+        box.querySelectorAll('[data-j]').forEach(el => { el.onclick = () => selectNeuron(el.dataset.j, true); });
         return;
       }
       const pw = getActivePathway();
@@ -1298,7 +1311,7 @@
       ${inc.map(e=>`<button data-j="${e.s}" class="card card-click"><strong>← ${NEURON_MAP[e.s].label}</strong><div class="muted">${e.label}</div></button>`).join('') || '<div class="muted">Root entry neuron.</div>'}
       <div><strong>Outgoing Effects (${out.length}) — click to step</strong></div>
       ${out.map(e=>`<button data-j="${e.t}" class="card card-click"><strong>→ ${NEURON_MAP[e.t].label}</strong><div class="muted">${e.label}</div></button>`).join('') || '<div class="muted">Terminal effector neuron.</div>'}`;
-    box.querySelectorAll('[data-j]').forEach(b => { b.onclick = () => { selectNeuron(b.dataset.j); const f = box.querySelector('[data-j]'); if (f) f.focus({ preventScroll: true }); }; });
+    box.querySelectorAll('[data-j]').forEach(b => { b.onclick = () => { selectNeuron(b.dataset.j, true); const f = box.querySelector('[data-j]'); if (f) f.focus({ preventScroll: true }); }; });
   }
 
   // 8KB Hex X-Ray Lab
